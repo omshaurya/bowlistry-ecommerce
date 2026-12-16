@@ -102,7 +102,13 @@ export function parse(schema, data) {
       400,
       "Invalid input: " +
         result.error.issues
-          .map((x) => x.path.join(".") || "request")
+          .map((x) =>
+            x.path.length
+              ? x.path.join(".")
+              : x.code === "custom"
+                ? x.message
+                : "request",
+          )
           .join(", "),
     );
   return result.data;

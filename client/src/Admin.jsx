@@ -1,5 +1,5 @@
 import { AdminLogin, Categories, Sortable, Upload } from "./Manage";
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Button, Feedback, useLoad } from "./shared";
 import { api, authStore, money } from "./api";
 const emptyProduct = {
@@ -51,16 +51,30 @@ export default function Admin() {
       await fn();
       setNotice("Saved successfully");
       setRev((x) => x + 1);
+      return true;
     } catch (e) {
       setErr(e.message);
+      return false;
     }
   };
   const [scope, choose] = useState("");
-  const { data: cats = [], error: catError } = useLoad(
+  const [sort, setSort] = useState({ key: "position", dir: "asc" });
+  const formRef = useRef();
+  // Keep showing the last data for this tab while a save reloads it, so lists
+  // don't vanish and lose their scroll position after every change.
+  const shown = useLatest(data, tab);
+  const { data: catData, error: catError } = useLoad(
     () =>
       user?.role === "admin" ? api("/admin/categories") : Promise.resolve([]),
     [rev, user?.role],
   );
+  const cats = useLatest(catData, "categories") ?? [];
+  const products = tab === "Products" && Array.isArray(shown) ? shown : null;
+  const rows = useMemo(
+    () => sortProducts(products ?? [], scope, sort),
+    [products, scope, sort],
+  );
+  const manual = sort.key === "position" && sort.dir === "asc";
   if (user?.role !== "admin") return <AdminLogin />;
   const edit = (p) => {
     const {
@@ -74,6 +88,7 @@ export default function Admin() {
     } = p;
     setEditId(_id);
     setDraft(d);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   return (
     <main className="section">
@@ -97,7 +112,6 @@ export default function Admin() {
           "Products",
           "Categories",
           "Orders",
-          "Demos",
           "Coupons",
           "Inquiries",
         ].map((t) => (
@@ -114,16 +128,16 @@ export default function Admin() {
         ))}
       </nav>
       <Feedback error={err || error || catError} notice={notice} />
-      {loading ? (
+      {loading && shown === undefined ? (
         <p>Loading…</p>
-      ) : tab === "Dashboard" && data ? (
+      ) : tab === "Dashboard" && shown ? (
         <div className="metrics">
           {[
-            ["Products", data.products],
-            ["Revenue", money(data.revenue)],
-            ["Orders", data.total],
-            ["Paid orders", data.paidOrders],
-            ["Low stock", data.lowStock],
+            ["Products", shown.products],
+            ["Revenue", money(shown.revenue)],
+            ["Orders", shown.total],
+            ["Paid orders", shown.paidOrders],
+            ["Low stock", shown.lowStock],
           ].map(([k, v]) => (
             <div className="panel" key={k}>
               <p>{k}</p>
@@ -133,19 +147,19 @@ export default function Admin() {
         </div>
       ) : null}
       {tab === "Inquiries" &&
-        Array.isArray(data) &&
-        data.map((i) => (
+        Array.isArray(shown) &&
+        shown.map((i) => (
           <article className="panel" key={i._id}>
             <strong>{i.email}</strong>
             <p>{i.message}</p>
           </article>
         ))}
-      {tab === "Categories" && Array.isArray(data) && (
-        <Categories rows={data} task={task} />
+      {tab === "Categories" && Array.isArray(shown) && (
+        <Categories rows={shown} task={task} />
       )}
       {tab === "Products" && (
-        <div className="account-grid">
-          <section className="panel">
+        <div className="admin-split">
+          <section className="panel admin-left" ref={formRef}>
             <h2>{editId ? "Edit product" : "Create product"}</h2>
             <form
               onSubmit={(e) => {
@@ -291,76 +305,104 @@ export default function Admin() {
               </Button>
             </form>
           </section>
-          <section className="panel">
-            <h2>Products</h2>
-            <label>
-              Listing order
-              <select value={scope} onChange={(e) => choose(e.target.value)}>
-                <option value="">All shop products</option>
-                {cats.map((c) => (
-                  <option key={c._id}>{c.name}</option>
-                ))}
-              </select>
-            </label>
-            {Array.isArray(data) && (
-              <Sortable
-                rows={
-                  scope
-                    ? data
-                        .filter((p) => p.category === scope)
-                        .sort((a, b) => a.categoryPosition - b.categoryPosition)
-                    : data
-                }
-                category={scope || undefined}
-                scope={scope ? "category" : "products"}
-                task={task}
-              >
-                {(p) => (
-                  <>
-                    <span>{p.stock} units</span>
-                    <button onClick={() => edit(p)}>Edit</button>
-                    <button
-                      onClick={() => {
-                        if (confirm("Delete " + p.name + " permanently?"))
-                          task(() =>
-                            api("/admin/products/" + p._id, {
-                              method: "DELETE",
-                            }),
-                          );
-                      }}
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-              </Sortable>
-            )}
+          <section className="panel admin-right">
+            <div className="admin-right-head">
+              <h2>Products</h2>
+              <div className="admin-sort">
+                <label>
+                  Collection
+                  <select value={scope} onChange={(e) => choose(e.target.value)}>
+                    <option value="">All shop products</option>
+                    {cats.map((c) => (
+                      <option key={c._id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sort by
+                  <select
+                    value={sort.key}
+                    onChange={(e) => setSort({ key: e.target.value, dir: "asc" })}
+                  >
+                    <option value="position">Listing order</option>
+                    <option value="name">Name</option>
+                    <option value="price">Price</option>
+                  </select>
+                </label>
+                <Button
+                  type="button"
+                  className="secondary"
+                  aria-label={"Sort direction: " + directionLabel(sort)}
+                  onClick={() =>
+                    setSort({ ...sort, dir: sort.dir === "asc" ? "desc" : "asc" })
+                  }
+                >
+                  {directionLabel(sort)}
+                </Button>
+              </div>
+              {!manual && rows.length > 0 && (
+                <p className="admin-sort-note">
+                  Sorted view, so drag and arrows are off.{" "}
+                  <button
+                    type="button"
+                    className="textlink"
+                    onClick={() =>
+                      task(() =>
+                        api("/admin/positions", {
+                          method: "POST",
+                          body: {
+                            scope: scope ? "category" : "products",
+                            category: scope || undefined,
+                            ids: rows.map((p) => p._id),
+                          },
+                        }),
+                      ).then(
+                        (ok) => ok && setSort({ key: "position", dir: "asc" }),
+                      )
+                    }
+                  >
+                    Save as {scope || "shop"} listing order
+                  </button>
+                </p>
+              )}
+            </div>
+            <div className="admin-scroll">
+              {products && (
+                <Sortable
+                  rows={rows}
+                  locked={!manual}
+                  meta={(p) => money(p.price) + " · " + p.stock + " units"}
+                  category={scope || undefined}
+                  scope={scope ? "category" : "products"}
+                  task={task}
+                >
+                  {(p) => (
+                    <>
+                      <button onClick={() => edit(p)}>Edit</button>
+                      <button
+                        onClick={() => {
+                          if (confirm("Delete " + p.name + " permanently?"))
+                            task(() =>
+                              api("/admin/products/" + p._id, {
+                                method: "DELETE",
+                              }),
+                            );
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
+                </Sortable>
+              )}
+            </div>
           </section>
         </div>
       )}
-      {tab === "Demos" && Array.isArray(data) && (
+      {tab === "Orders" && Array.isArray(shown) && (
         <section className="panel">
-          <h2>Demo orders</h2>
-          {!data.length && <p>No signed-in demo orders yet.</p>}
-          {!data.length && <p>No orders yet.</p>}
-          {data.map((o) => (
-            <article key={o._id} className="admin-order">
-              <strong>
-                {o._id} · {money(o.total)}
-              </strong>
-              <p>
-                {new Date(o.createdAt).toLocaleString("en-IN")} ·{" "}
-                {o.items.map((i) => i.name + " × " + i.quantity).join(", ")}
-              </p>
-              <p>No payment or shipment</p>
-            </article>
-          ))}
-        </section>
-      )}
-      {tab === "Orders" && Array.isArray(data) && (
-        <section className="panel">
-          {!data.length && <p>No orders yet.</p>}
-          {data.map((o) => (
+          {!shown.length && <p>No orders yet.</p>}
+          {shown.map((o) => (
             <div className="admin-order" key={o._id}>
               <strong>{o._id}</strong> — {o.status} — {money(o.total)}
               <p>
@@ -416,7 +458,9 @@ export default function Admin() {
         </section>
       )}
       {tab === "Coupons" && (
-        <section className="panel">
+        <div className="admin-split">
+        <section className="panel admin-left">
+          <h2>{coupon.code ? "Coupon " + coupon.code : "New coupon"}</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -476,8 +520,15 @@ export default function Admin() {
             </label>
             <Button>Save coupon</Button>
           </form>
-          {Array.isArray(data) &&
-            data.map((c) => (
+        </section>
+        <section className="panel admin-right">
+          <div className="admin-right-head">
+            <h2>Saved coupons</h2>
+          </div>
+          <div className="admin-scroll">
+          {Array.isArray(shown) && !shown.length && <p>No coupons yet.</p>}
+          {Array.isArray(shown) &&
+            shown.map((c) => (
               <div key={c._id} className="summary-line">
                 <span>
                   {c.code} — {c.percent}%
@@ -501,8 +552,48 @@ export default function Admin() {
                 </button>
               </div>
             ))}
+          </div>
         </section>
+        </div>
       )}
     </main>
   );
+}
+
+// Last loaded value for `key`: kept while a save reloads it, reset when key changes.
+function useLatest(value, key) {
+  const ref = useRef({ key, value });
+  if (ref.current.key !== key) ref.current = { key, value: undefined };
+  if (value !== undefined) ref.current.value = value;
+  return ref.current.value;
+}
+const byNumber = (a, b) =>
+  (Number.isFinite(a) ? a : Number.MAX_SAFE_INTEGER) -
+  (Number.isFinite(b) ? b : Number.MAX_SAFE_INTEGER);
+const byText = (a, b) =>
+  String(a ?? "").localeCompare(String(b ?? ""), "en-IN", {
+    sensitivity: "base",
+    numeric: true,
+  });
+// Always returns a new array (never sorts loaded data in place) so React re-renders.
+function sortProducts(list, scope, { key, dir }) {
+  const compare = {
+    position: (a, b) =>
+      scope
+        ? byNumber(a.categoryPosition, b.categoryPosition)
+        : byNumber(a.position, b.position),
+    name: (a, b) => byText(a.name, b.name),
+    price: (a, b) => byNumber(Number(a.price), Number(b.price)),
+  }[key];
+  const sign = dir === "desc" ? -1 : 1;
+  return (scope ? list.filter((p) => p.category === scope) : [...list]).sort(
+    (a, b) =>
+      sign * (compare(a, b) || byText(a.name, b.name)) || byText(a._id, b._id),
+  );
+}
+function directionLabel({ key, dir }) {
+  const up = dir === "asc";
+  if (key === "name") return up ? "A → Z" : "Z → A";
+  if (key === "price") return up ? "Low → High" : "High → Low";
+  return up ? "First → Last" : "Last → First";
 }

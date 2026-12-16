@@ -166,15 +166,3 @@ management.get(
   ),
 );
 
-import { DemoOrder } from "./models.js";
-management.get(
-  "/demos",
-  wrap(async (req, res) =>
-    res.json(
-      await DemoOrder.find()
-        .sort({ createdAt: -1 })
-        .limit(200)
-        .select("-idempotencyKey"),
-    ),
-  ),
-);

@@ -803,3 +803,131 @@ footer .footer-social {
 .seo-summary ul {
   padding-left: 1.2em;
 }
+
+/* Admin: left (form) and right (list) columns. Mobile first: stacked. */
+.admin-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.admin-split > .panel {
+  margin: 0;
+  min-width: 0;
+  padding: 16px;
+}
+.admin-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.admin-right-head {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-right-head h2 {
+  margin: 0;
+}
+.admin-sort {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.admin-sort label {
+  margin: 0;
+  min-width: 0;
+}
+.admin-sort select {
+  width: 100%;
+  min-width: 0;
+}
+.admin-sort .btn {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+.admin-sort-note {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted, inherit);
+}
+/* The list scrolls inside the right column when it is taller than the space. */
+.admin-scroll {
+  max-height: 70vh;
+  max-height: 70svh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  scrollbar-gutter: stable;
+}
+.admin-scroll .sortRow > div:last-child {
+  margin-top: 6px;
+}
+.admin-scroll .sortRow button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.admin-left {
+  scroll-margin-top: 72px;
+}
+.sort-meta {
+  flex-basis: 100%;
+  padding-left: 53px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sortRow.locked,
+.sortRow.locked .grip {
+  cursor: default;
+}
+.sortRow.locked .grip {
+  opacity: 0.35;
+}
+.sortRow button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+@media (min-width: 560px) {
+  .admin-sort {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .admin-sort .btn {
+    grid-column: auto;
+    width: auto;
+  }
+  .admin-split > .panel {
+    padding: 20px;
+  }
+}
+@media (min-width: 900px) {
+  .admin-split {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .admin-split > .panel {
+    padding: 24px;
+  }
+  .admin-scroll .sortRow button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  /* Right column stays in view beside a long form and scrolls on its own. */
+  .admin-right {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+  }
+  .admin-right .admin-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overscroll-behavior: contain;
+  }
+}

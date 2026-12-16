@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, authStore } from "./api";
 import { Button, Feedback } from "./shared";
@@ -118,9 +118,24 @@ export function Upload({ slug, receive, max = 1 }) {
     </label>
   );
 }
-export function Sortable({ rows, scope, category, task, children }) {
+export function Sortable({
+  rows: loaded,
+  scope,
+  category,
+  task,
+  locked,
+  meta,
+  children,
+}) {
   const start = useRef(null),
-    [target, highlight] = useState(null);
+    [target, highlight] = useState(null),
+    // Order shown right away after a move, until the saved list comes back.
+    [pending, setPending] = useState(null);
+  useEffect(() => setPending(null), [loaded]);
+  const byId = new Map(loaded.map((r) => [r._id, r]));
+  const rows = pending
+    ? pending.map((id) => byId.get(id)).filter(Boolean)
+    : loaded;
   function hit(e) {
     const row = document
       .elementFromPoint(e.clientX, e.clientY)
@@ -134,15 +149,19 @@ export function Sortable({ rows, scope, category, task, children }) {
     highlight(null);
   }
   function move(from, to) {
-    if (from == null || from === to || to < 0 || to >= rows.length) return;
+    if (locked || from == null || from === to || to < 0 || to >= rows.length)
+      return;
     const ids = rows.map((r) => r._id);
     ids.splice(to, 0, ...ids.splice(from, 1));
-    task(() =>
-      api("/admin/positions", {
-        method: "POST",
-        body: { scope, category, ids },
-      }),
-    );
+    setPending(ids);
+    Promise.resolve(
+      task(() =>
+        api("/admin/positions", {
+          method: "POST",
+          body: { scope, category, ids },
+        }),
+      ),
+    ).then((ok) => ok === false && setPending(null));
   }
   if (!rows.length) return <p>No entries yet.</p>;
   return (
@@ -150,8 +169,11 @@ export function Sortable({ rows, scope, category, task, children }) {
       {rows.map((r, i) => (
         <article
           data-position={i}
-          className={target === i ? "sortRow dropping" : "sortRow"}
-          draggable
+          className={
+            (target === i ? "sortRow dropping" : "sortRow") +
+            (locked ? " locked" : "")
+          }
+          draggable={!locked}
           key={r._id}
           onDragStart={(e) => {
             e.dataTransfer.setData("text/plain", r._id);
@@ -168,9 +190,10 @@ export function Sortable({ rows, scope, category, task, children }) {
           <div>
             <span
               className="grip"
-              title="Drag to reorder"
+              title={locked ? "Switch to listing order to drag" : "Drag to reorder"}
               aria-hidden="true"
               onPointerDown={(e) => {
+                if (locked) return;
                 e.preventDefault();
                 start.current = i;
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -188,18 +211,24 @@ export function Sortable({ rows, scope, category, task, children }) {
               ⠿
             </span>
             <strong>{r.name}</strong>
-            <small> · {r.active ? "Published" : "Draft"}</small>
+            {meta ? (
+              <small className="sort-meta">
+                {(r.active ? "Published" : "Draft") + " · " + meta(r)}
+              </small>
+            ) : (
+              <small> · {r.active ? "Published" : "Draft"}</small>
+            )}
           </div>
           <div>
             <button
-              disabled={!i}
+              disabled={locked || !i}
               aria-label={"Move " + r.name + " up"}
               onClick={() => move(i, i - 1)}
             >
               ↑
             </button>
             <button
-              disabled={i === rows.length - 1}
+              disabled={locked || i === rows.length - 1}
               aria-label={"Move " + r.name + " down"}
               onClick={() => move(i, i + 1)}
             >
@@ -217,9 +246,9 @@ export function Categories({ rows, task }) {
   const [draft, set] = useState(empty);
   const { _id, ...body } = draft;
   return (
-    <div className="account-grid">
+    <div className="admin-split">
       <form
-        className="panel"
+        className="panel admin-left"
         onSubmit={(e) => {
           e.preventDefault();
           task(async () => {
@@ -278,8 +307,11 @@ export function Categories({ rows, task }) {
           Clear
         </Button>
       </form>
-      <section className="panel">
-        <h2>Home page order</h2>
+      <section className="panel admin-right">
+        <div className="admin-right-head">
+          <h2>Home page order</h2>
+        </div>
+        <div className="admin-scroll">
         <Sortable rows={rows} scope="categories" task={task}>
           {(c) => (
             <>
@@ -313,6 +345,7 @@ export function Categories({ rows, task }) {
             </>
           )}
         </Sortable>
+        </div>
       </section>
     </div>
   );
