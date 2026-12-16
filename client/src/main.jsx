@@ -1139,11 +1139,14 @@ function AuthPage({ mode = "login", modal = false }) {
       setBusy(false);
     }
   }
+  // Inside the add-to-bag sheet this sits on another page, so it must not add a second main or h1.
+  const Wrap = modal ? "div" : "main",
+    Title = modal ? "h2" : "h1";
   return (
-    <main className="auth-layout">
+    <Wrap className="auth-layout">
       <div className="panel auth-panel">
         <span className="eyebrow">Your Bowlistry account</span>
-        <h1>{titles[mode]}</h1>
+        <Title>{titles[mode]}</Title>
         <form onSubmit={submit}>
           {mode === "register" && (
             <label>
@@ -1212,7 +1215,7 @@ function AuthPage({ mode = "login", modal = false }) {
           <Link to="/forgot-password">Forgot password?</Link>
         </div>
       </div>
-    </main>
+    </Wrap>
   );
 }
 const orderStatus = {

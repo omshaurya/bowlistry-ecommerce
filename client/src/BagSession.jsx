@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { authStore, api } from "./api";
+import { X } from "lucide-react";
+import { authStore, api, money } from "./api";
 import { useShop } from "./store";
 
 const lines = (items) =>
@@ -16,7 +17,15 @@ export function requestAdd(product, quantity, element, fly) {
     product: product._id,
     quantity,
   });
-  useShop.setState({ prompt: true });
+  // Keep what the shopper picked so the sign-in sheet can show it.
+  useShop.setState({
+    prompt: {
+      name: product.name,
+      image: product.images?.[0],
+      price: product.price,
+      quantity,
+    },
+  });
 }
 function cancel() {
   sessionStorage.removeItem("pendingBag");
@@ -37,6 +46,9 @@ export function BagSession({ Login }) {
     if (!prompt || user) return;
     const dialog = ref.current;
     dialog.showModal();
+    // With a mouse, start in the email box. On phones leave it, so the keyboard doesn't jump up.
+    if (window.matchMedia?.("(pointer: fine)").matches)
+      dialog.querySelector('input[type="email"]')?.focus();
     return () => dialog.close();
   }, [prompt, user]);
   useEffect(() => {
@@ -100,17 +112,44 @@ export function BagSession({ Login }) {
     <>
       {prompt && !user && (
         <dialog
-          aria-label="Sign in to add to bag"
+          aria-labelledby="bag-login-title"
+          aria-describedby="bag-login-item"
           data-lenis-prevent
           ref={ref}
           className="bagLogin"
           onCancel={cancel}
+          // A click on the dimmed area around the sheet closes it.
+          onClick={(e) => e.target === e.currentTarget && cancel()}
         >
-          <button className="textlink" onClick={cancel}>
-            Close ×
-          </button>
-          <p>Sign in to add this item to your bag.</p>
-          <Login modal />
+          <div className="bagLogin-body">
+            <span className="sheet-handle" aria-hidden="true" />
+            <div className="bagLogin-head">
+              {prompt.image && (
+                <img src={prompt.image} alt="" width="56" height="56" />
+              )}
+              <div>
+                <p id="bag-login-title" className="bagLogin-title">
+                  Sign in to add to your bag
+                </p>
+                {prompt.name && (
+                  <p id="bag-login-item" className="bagLogin-item">
+                    {prompt.name}
+                    {prompt.quantity > 1 ? " × " + prompt.quantity : ""}
+                    {prompt.price ? " · " + money(prompt.price) : ""}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="bagLogin-close"
+                aria-label="Close"
+                onClick={cancel}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            <Login modal />
+          </div>
         </dialog>
       )}
       {error && (

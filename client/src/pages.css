@@ -202,29 +202,209 @@ header .nav.open {
     font-size: clamp(0.91rem, 3vw, 1rem);
   }
 }
+/* ---------- Sign-in sheet after "Add to bag" (mobile first) ---------- */
+/* Phones: a full-width sheet that slides up from the bottom. */
 .bagLogin {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 24px 24px 0 0;
   background: var(--bg);
   color: var(--ink);
-  max-width: min(94vw, 500px);
-  max-height: 90dvh;
-  margin: auto;
-  border-radius: 20px;
-  padding: 16px;
+  box-shadow: 0 -12px 40px #12081c55;
+  overflow: hidden auto;
   overscroll-behavior: contain;
+  animation: sheet-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .bagLogin::backdrop {
-  background: #211329aa;
+  background: #160c20b8;
+  backdrop-filter: blur(3px);
+  animation: sheet-fade 0.25s ease-out;
 }
+/* Stop the page behind from scrolling while the sheet is open. */
+html:has(dialog.bagLogin[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.bagLogin-body {
+  padding: 8px 18px calc(20px + env(safe-area-inset-bottom));
+}
+.sheet-handle {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 4px;
+  background: var(--line);
+}
+.bagLogin-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.bagLogin-head img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.bagLogin-head > div {
+  min-width: 0;
+}
+/* No product photo: the text takes its place. */
+.bagLogin-head:not(:has(img)) > div {
+  grid-column: 1 / 3;
+}
+.bagLogin-title {
+  margin: 0;
+  font-weight: 750;
+  font-size: 0.98rem;
+  line-height: 1.3;
+}
+.bagLogin-item {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bagLogin-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: background 0.2s, transform 0.2s;
+}
+.bagLogin-close:hover {
+  background: var(--bg);
+  transform: rotate(90deg);
+}
+.bagLogin-close svg {
+  width: 20px;
+  height: 20px;
+}
+/* The sign-in form inside the sheet: no card inside a card. */
 .bagLogin .auth-layout {
-  min-height: auto;
+  display: block;
+  min-height: 0;
   padding: 0;
 }
 .bagLogin .auth-panel {
+  max-width: none;
   width: 100%;
-  margin-bottom: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
-.bagLogin > .textlink {
-  float: right;
+.bagLogin .auth-panel > .eyebrow {
+  display: none;
+}
+.bagLogin .auth-panel h2 {
+  margin: 16px 0 6px;
+  font-size: clamp(1.45rem, 6vw, 1.85rem);
+}
+.bagLogin .auth-panel input {
+  width: 100%;
+  font-size: 16px; /* 16px or more stops iPhones zooming in on tap */
+}
+.bagLogin .auth-links {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Tablets and desktops: a centred card. */
+@media (min-width: 640px) {
+  .bagLogin {
+    width: min(460px, calc(100% - 32px));
+    max-height: min(88dvh, 780px);
+    margin: auto;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: 0 24px 70px #12081c66;
+    animation-name: sheet-pop;
+    animation-duration: 0.25s;
+  }
+  .sheet-handle {
+    display: none;
+  }
+  .bagLogin-body {
+    padding: 22px 26px 26px;
+  }
+}
+/* Phones held sideways and other short screens: compact, with fields side by side. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .bagLogin {
+    width: min(640px, calc(100% - 24px));
+    max-height: calc(100dvh - 16px);
+    margin: auto;
+    border-radius: 20px;
+    animation-name: sheet-pop;
+  }
+  .sheet-handle,
+  .bagLogin .auth-panel h2 {
+    display: none;
+  }
+  .bagLogin-body {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  .bagLogin-head {
+    padding: 6px 8px;
+  }
+  .bagLogin-head img {
+    width: 44px;
+    height: 44px;
+  }
+  .bagLogin form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    margin-top: 8px;
+  }
+  .bagLogin form > :not(label) {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bagLogin,
+  .bagLogin::backdrop {
+    animation: none;
+  }
+  .bagLogin-close:hover {
+    transform: none;
+  }
 }
 .auth-panel {
   overflow-wrap: anywhere;
@@ -861,8 +1041,9 @@ header:has(> .brand + .textlink) {
   .admin-right {
     position: sticky;
     top: 72px;
-    max-height: calc(100vh - 88px);
-    max-height: calc(100dvh - 88px);
+    /* --right-top is where the box starts on screen (set in Admin.jsx), so it always ends 16px above the bottom. */
+    max-height: calc(100vh - var(--right-top, 72px) - 16px);
+    max-height: calc(100dvh - var(--right-top, 72px) - 16px);
   }
   .admin-right .admin-scroll {
     flex: 1 1 auto;

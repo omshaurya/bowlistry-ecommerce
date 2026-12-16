@@ -359,7 +359,7 @@ export function Effects() {
     window.addEventListener("scroll", scroll);
     const lenis =
       !reduced && mq.matches
-        ? new Lenis({ autoRaf: true, duration: 0.75 })
+        ? new Lenis({ autoRaf: true, duration: 0.75, allowNestedScroll: true })
         : null;
     return () => {
       mq.removeEventListener("change", sync);

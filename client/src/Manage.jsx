@@ -311,7 +311,7 @@ export function Categories({ rows, task }) {
         <div className="admin-right-head">
           <h2>Home page order</h2>
         </div>
-        <div className="admin-scroll">
+        <div className="admin-scroll" data-lenis-prevent>
         <Sortable rows={rows} scope="categories" task={task}>
           {(c) => (
             <>

@@ -15,9 +15,9 @@ const DEFAULT_IMAGE = "/og-image.jpg";
 // Public pages worth ranking: title (30–60 chars) and description (70–160 chars).
 export const PAGES = {
   "": {
-    title: "Bowlistry | Everyday Essentials & Extraordinary Finds",
+    title: "Bowlistry | Online Store for Everyday Essentials in India",
     description:
-      "Shop curated health, beauty, lifestyle, accessories, toys & games and tech finds at Bowlistry, with secure checkout and delivery across India.",
+      "Bowlistry is an online store in India for curated health, beauty, lifestyle, accessories, toys & games and tech essentials. Free delivery from ₹999.",
   },
   shop: {
     title: "Shop All Products | Bowlistry",
@@ -94,14 +94,19 @@ const abs = (origin, path) => (/^https?:\/\//.test(path) ? path : origin + path)
 const withBrand = (name, suffix) =>
   (name + suffix + " | " + SITE).length <= 60 ? name + suffix + " | " + SITE : name + " | " + SITE;
 
+// OnlineStore is the most specific schema.org type for Bowlistry (a kind of Organization).
 export const organizationLd = (origin) => ({
   "@context": "https://schema.org",
-  "@type": "Organization",
+  "@type": "OnlineStore",
   "@id": origin + "/#organization",
   name: SITE,
   url: origin + "/",
   logo: origin + "/brand-logo.png",
-  description: TAGLINE,
+  image: origin + "/og-image.jpg",
+  slogan: TAGLINE,
+  description:
+    "Bowlistry is an online store in India selling curated everyday essentials across health, beauty, lifestyle, accessories, toys & games and tech, with delivery across India.",
+  areaServed: { "@type": "Country", name: "India" },
   ...(SOCIAL.length ? { sameAs: SOCIAL.map((s) => s.url) } : {}),
 });
 export const websiteLd = (origin) => ({

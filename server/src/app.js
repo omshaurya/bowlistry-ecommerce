@@ -36,6 +36,7 @@ import { ProductImage } from "./models.js";
 import { serverless } from "./config.js";
 import { timingSafeEqual } from "node:crypto";
 import { renderPage } from "./seo.js";
+import { PAGES } from "../../shared/seo.js";
 export const app = express();
 export const log = pino({
   redact: [
@@ -313,6 +314,70 @@ app.get(
     }
     res.type("application/xml").set("Cache-Control", "public, max-age=3600");
     res.send(sitemapCache.body);
+  }),
+);
+// /llms.txt: a short Markdown guide to the store for AI assistants (a proposed format, built like the sitemap).
+let llmsCache = { body: "", expires: 0 };
+app.get(
+  "/llms.txt",
+  wrap(async (req, res) => {
+    if (llmsCache.expires < Date.now()) {
+      const o = env.APP_ORIGIN;
+      const inr = (paise) =>
+        "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+      const md = (t) => String(t).replace(/[[\]\n\r]/g, " ").trim();
+      const filter = await published();
+      const [categories, products] = await Promise.all([
+        Category.find({ active: true }).sort({ position: 1 }).select("name slug").lean(),
+        Product.find(filter)
+          .sort({ featured: -1, position: 1 })
+          .limit(60)
+          .select("name slug price stock category")
+          .lean(),
+      ]);
+      const page = (path, name) =>
+        "- [" + name + "](" + o + "/" + path + "): " + PAGES[path].description;
+      llmsCache = {
+        expires: Date.now() + 3600000,
+        body:
+          "# Bowlistry\n\n" +
+          "> Bowlistry (" + o.replace(/^https?:\/\//, "") + ") is an online shopping store in India for curated everyday essentials" +
+          (categories.length
+            ? " in " + new Intl.ListFormat("en-IN").format(categories.map((c) => md(c.name)))
+            : "") +
+          ". Prices are in Indian rupees, with secure checkout and delivery across India. Delivery is free on orders from " +
+          inr(env.FREE_SHIPPING_PAISE) + ".\n\n" +
+          "Bowlistry sells products online. It does not offer PG, hostel or rental accommodation.\n\n" +
+          "## Collections\n\n" +
+          categories.map((c) => "- [" + md(c.name) + "](" + o + "/category/" + c.slug + ")").join("\n") +
+          "\n\n## Products\n\n" +
+          products
+            .map(
+              (p) =>
+                "- [" + md(p.name) + "](" + o + "/product/" + p.slug + "): " + inr(p.price) +
+                (p.category ? ", " + md(p.category) : "") +
+                (p.stock > 0 ? ", in stock" : ", out of stock"),
+            )
+            .join("\n") +
+          "\n\n## Help and policies\n\n" +
+          [
+            ["shop", "Shop all products"],
+            ["offers", "Offers"],
+            ["about", "About Bowlistry"],
+            ["faq", "FAQ"],
+            ["shipping", "Shipping and delivery"],
+            ["returns", "Returns and refunds"],
+            ["contact", "Contact"],
+            ["terms", "Terms of use"],
+            ["privacy", "Privacy and cookies"],
+          ]
+            .map(([path, name]) => page(path, name))
+            .join("\n") +
+          "\n\n## Optional\n\n- [Sitemap](" + o + "/sitemap.xml)\n",
+      };
+    }
+    res.type("text/markdown; charset=utf-8").set("Cache-Control", "public, max-age=3600");
+    res.send(llmsCache.body);
   }),
 );
 app.use("/products", express.static(imageRoot, { index: false }));

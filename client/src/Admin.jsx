@@ -1,5 +1,5 @@
 import { AdminLogin, Categories, Sortable, Upload } from "./Manage";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Feedback, useLoad } from "./shared";
 import { api, authStore, money } from "./api";
 const emptyProduct = {
@@ -19,6 +19,35 @@ const emptyProduct = {
   active: false,
   featured: false,
 };
+// The right column (Products, Coupons, Categories) is sticky on wide screens. Its box must end
+// inside the screen wherever it starts, or the last rows of its list stay hidden below the fold.
+function useFitRight() {
+  useEffect(() => {
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      for (const el of document.querySelectorAll(".admin-right"))
+        el.style.setProperty(
+          "--right-top",
+          Math.round(Math.max(72, el.getBoundingClientRect().top)) + "px",
+        );
+    };
+    const queue = () => frame || (frame = requestAnimationFrame(fit));
+    // Tabs such as Categories draw their box after loading, so refit whenever the page changes.
+    const watch = new MutationObserver(queue);
+    watch.observe(document.body, { childList: true, subtree: true });
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    fit();
+    return () => {
+      watch.disconnect();
+      removeEventListener("scroll", queue);
+      removeEventListener("resize", queue);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+}
+
 export default function Admin() {
   const user = authStore((s) => s.user);
   const [tab, setTab] = useState("Dashboard"),
@@ -38,6 +67,7 @@ export default function Admin() {
     [err, setErr] = useState(""),
     [notice, setNotice] = useState(""),
     [tracking, setTracking] = useState({});
+  useFitRight();
   const { data, loading, error } = useLoad(
     () =>
       user?.role === "admin"
@@ -366,7 +396,7 @@ export default function Admin() {
                 </p>
               )}
             </div>
-            <div className="admin-scroll">
+            <div className="admin-scroll" data-lenis-prevent>
               {products && (
                 <Sortable
                   rows={rows}
@@ -525,7 +555,7 @@ export default function Admin() {
           <div className="admin-right-head">
             <h2>Saved coupons</h2>
           </div>
-          <div className="admin-scroll">
+          <div className="admin-scroll" data-lenis-prevent>
           {Array.isArray(shown) && !shown.length && <p>No coupons yet.</p>}
           {Array.isArray(shown) &&
             shown.map((c) => (
