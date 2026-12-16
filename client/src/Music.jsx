@@ -2,7 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 // Four bars per phrase, eight eighth-note slots per bar. A dash sustains.
-function bells(ctx) {
+const RATE = 44100;
+let samples;
+// Pure computation: no AudioContext needed, so it can be prepared before the visitor's first click.
+function render() {
   const song = [
     "E-E-E---",
     "E-E-E---",
@@ -22,10 +25,10 @@ function bells(ctx) {
     "C-------",
   ].join("");
   const hz = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
-  const rate = ctx.sampleRate,
+  if (samples) return samples;
+  const rate = RATE,
     step = rate * 0.245,
-    buf = ctx.createBuffer(1, Math.round(song.length * step), rate),
-    out = buf.getChannelData(0);
+    out = new Float32Array(Math.round(song.length * step));
   function strike(at, f, level) {
     for (let n = 0; n < rate * 1.25; n++) {
       const t = n / rate,
@@ -42,6 +45,12 @@ function bells(ctx) {
     if (i % 4 === 0)
       strike(i, hz["CCCCFFDGCCCCFFGC"[Math.floor(i / 8)]] / 4, 0.105);
   });
+  return (samples = out);
+}
+function bells(ctx) {
+  const data = render(),
+    buf = ctx.createBuffer(1, data.length, RATE);
+  buf.copyToChannel(data, 0);
   const source = ctx.createBufferSource(),
     gain = ctx.createGain();
   source.buffer = buf;
@@ -94,6 +103,44 @@ export default function Music() {
       }, 520);
     }
   }
+  // Music is on by default. Browsers only allow sound after the visitor's first click, tap or key,
+  // so start then (or right away if this page has already had one), unless they switched it off.
+  useEffect(() => {
+    if (localStorage.bowlMusic === "off") return;
+    const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 1200));
+    const cancelIdle = window.cancelIdleCallback ?? clearTimeout;
+    const job = idle(() => render());
+    const events = ["pointerdown", "pointerup", "keydown", "touchend", "click"];
+    function stop() {
+      events.forEach((e) => document.removeEventListener(e, begin, true));
+    }
+    function begin(e) {
+      if (e && speaker.current?.contains(e.target)) return stop(); // the speaker button decides itself
+      if (localStorage.bowlMusic === "off" || wanted.current) return stop();
+      try {
+        ref.current ??= bells(new AudioContext());
+      } catch {
+        return stop();
+      }
+      ref.current.ctx
+        .resume()
+        .then(() => {
+          if (ref.current.ctx.state !== "running" || localStorage.bowlMusic === "off")
+            return;
+          stop();
+          wanted.current = true;
+          set(true);
+          sync();
+        })
+        .catch(() => {});
+    }
+    if (navigator.userActivation?.hasBeenActive) begin();
+    events.forEach((e) => document.addEventListener(e, begin, true));
+    return () => {
+      stop();
+      cancelIdle(job);
+    };
+  }, []);
   useEffect(() => {
     function outside(e) {
       if (

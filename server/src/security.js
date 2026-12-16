@@ -1,14 +1,11 @@
 import jwt from 'jsonwebtoken';import crypto from 'node:crypto';import bcrypt from 'bcryptjs';import {env,prod} from './config.js';import {User,Refresh,mongoose} from './models.js';import {random,hash,equal,assert,wrap} from './core.js';
 export const cookieOpts={httpOnly:true,secure:prod,sameSite:'strict',path:'/api/auth',maxAge:30*86400000};
-export const userView=u=>({id:String(u._id),email:u.email,name:u.name,role:u.role,verified:u.verified,addresses:u.addresses,wishlist:u.wishlist});
+export const userView=u=>({id:String(u._id),email:u.email,name:u.name,role:u.role,verified:u.verified,addresses:u.addresses,wishlist:u.wishlist,since:u.createdAt,google:Boolean(u.googleSub)});
 export const access=(u,family)=>jwt.sign({sub:String(u._id),family},env.JWT_SECRET,{expiresIn:'15m',issuer:'bowlistry',audience:'bowlistry-web',algorithm:'HS256'});
 export async function issue(u,res,family=random(),session){const raw=random();await Refresh.create([{hash:hash(raw),user:u._id,family,expires:new Date(Date.now()+30*86400000)}],{session});res.cookie('refresh',raw,cookieOpts);return {accessToken:access(u,family),user:userView(u)}}
 export const requireUser=wrap(async(req,res,next)=>{const h=req.get('authorization')??'';assert(h.startsWith('Bearer '),401,'Sign in required');let payload;try{payload=jwt.verify(h.slice(7),env.JWT_SECRET,{issuer:'bowlistry',audience:'bowlistry-web',algorithms:['HS256']})}catch{assert(false,401,'Session expired')};const u=await User.findById(payload.sub);assert(u&&await Refresh.exists({family:payload.family,user:u._id,revoked:false,used:false,expires:{$gt:new Date()}}),401,'Session expired');req.user=u;req.family=payload.family;next()});
 export const verified=(req,res,next)=>req.user?.verified?next():res.status(403).json({error:'Verify your email first'});
-export const admin=wrap(async(req,res,next)=>{assert(req.user?.role==='admin',403,'Access denied');
- // In production, admin APIs stay locked until the admin enables an authenticator app (Admin → Security).
- if(prod)assert(await User.exists({_id:req.user._id,totp:{$exists:true,$ne:null}}),403,'Two-factor authentication is required. Open Admin → Security and set up an authenticator app.');
- next()});
+export const admin=wrap(async(req,res,next)=>{assert(req.user?.role==='admin',403,'Access denied');next()});
 export function csrf(req,res,next){if(['GET','HEAD','OPTIONS'].includes(req.method))return next();const origin=req.get('origin');if(origin!==env.APP_ORIGIN)return res.status(403).json({error:'Origin denied'});if(!equal(req.cookies.csrf,req.get('x-csrf-token')))return res.status(403).json({error:'CSRF validation failed'});next()}
 export function csrfToken(req,res){const value=random();res.cookie('csrf',value,{httpOnly:false,secure:prod,sameSite:'strict',path:'/',maxAge:86400000});res.set('X-Session-Present',req.cookies.refresh?'yes':'no').json({csrfToken:value})}
 const dummy=bcrypt.hashSync(random(),12);export async function passwordOK(password,encoded){return bcrypt.compare(password,encoded??dummy)}

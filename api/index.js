@@ -1,5 +1,6 @@
-// Vercel serverless entry: Vercel routes /api/*, /sitemap.xml and uploaded /products/* images here
-// (see vercel.json). Static pages and assets are served by Vercel directly from client/dist.
+// Vercel serverless entry: Vercel routes /api/*, /sitemap.xml, uploaded /products/* images and
+// every page URL here (see vercel.json). Pages get server-rendered SEO tags (server/src/seo.js);
+// assets are served by Vercel directly from client/dist.
 import { waitUntil } from "@vercel/functions";
 import { app, connect, work } from "../server/src/app.js";
 // Vercel appends the rewrite's path segments to the query string (see vercel.json).
@@ -20,6 +21,8 @@ export default async function handler(req, res) {
   try {
     await connect();
   } catch {
+    // Pages still load with default tags; only the API reports the outage.
+    if (!req.url.startsWith("/api/") && req.url !== "/sitemap.xml") return app(req, res);
     res.statusCode = 503;
     res.setHeader("Content-Type", "application/json");
     return res.end('{"error":"Service temporarily unavailable"}');

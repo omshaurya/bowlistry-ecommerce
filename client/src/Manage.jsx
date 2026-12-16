@@ -9,7 +9,6 @@ export function AdminLogin() {
     e.preventDefault();
     wait(true);
     const body = Object.fromEntries(new FormData(e.currentTarget));
-    if (!body.otp) delete body.otp;
     try {
       authStore
         .getState()
@@ -30,7 +29,7 @@ export function AdminLogin() {
     <main className="auth-layout">
       <form className="panel auth-panel" onSubmit={login}>
         <span className="eyebrow">Store management</span>
-        <h1>Admin sign in</h1>
+        <h1>Owner sign in</h1>
         <label>
           Username
           <input required autoComplete="username" name="username" />
@@ -44,18 +43,9 @@ export function AdminLogin() {
             autoComplete="current-password"
           />
         </label>
-        <label>
-          Authenticator code (if enabled)
-          <input
-            name="otp"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            inputMode="numeric"
-          />
-        </label>
         <Feedback error={error} />
         <Button disabled={busy}>
-          {busy ? "Signing in…" : "Sign in as admin"}
+          {busy ? "Signing in…" : "Sign in"}
         </Button>
         <Link className="textlink" to="/">
           Back to shop

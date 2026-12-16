@@ -3,7 +3,6 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { createRemoteJWKSet, jwtVerify, SignJWT, importPKCS8 } from "jose";
-import { authenticator } from "otplib";
 import rateLimit from "express-rate-limit";
 import { env, prod } from "./config.js";
 import { User, Token, Refresh, OAuth, Product, mongoose } from "./models.js";
@@ -15,8 +14,6 @@ import {
   cookieOpts,
   passwordOK,
   userView,
-  encrypt,
-  decrypt,
 } from "./security.js";
 import { random, hash, assert, equal, wrap } from "./core.js";
 import { parse, email, password, str, address, id } from "./validate.js";
@@ -82,16 +79,12 @@ auth.post(
         .object({
           email,
           password: z.string().max(72),
-          otp: z
-            .string()
-            .regex(/^\d{6}$/)
-            .optional(),
         })
         .strict(),
       req.body,
     );
     const u = await User.findOne({ email: d.email }).select(
-      "+password +failed +lockedUntil +totp",
+      "+password +failed +lockedUntil",
     );
     const good = await passwordOK(d.password, u?.password);
     if (
@@ -122,8 +115,6 @@ auth.post(
         );
       assert(false, 401, "Invalid credentials or temporary lockout");
     }
-    if (u.totp && !authenticator.check(d.otp ?? "", decrypt(u.totp)))
-      assert(false, 401, "Invalid credentials or verification code");
     await User.updateOne(
       { _id: u._id },
       { $set: { failed: 0, lockedUntil: null } },
@@ -262,69 +253,6 @@ auth.post(
       exists ? { $pull: { wishlist: p } } : { $addToSet: { wishlist: p } },
     );
     res.json(userView(await User.findById(req.user._id)));
-  }),
-);
-auth.post(
-  "/totp/setup",
-  requireUser,
-  limit,
-  wrap(async (req, res) => {
-    assert(req.user.role === "admin", 403, "Access denied");
-    const input = parse(
-      z
-        .object({
-          password: z.string().min(1).max(72),
-          otp: z
-            .string()
-            .regex(/^\d{6}$/)
-            .optional(),
-        })
-        .strict(),
-      req.body,
-    );
-    const existing = await User.findById(req.user._id).select(
-      "+password +totp",
-    );
-    assert(
-      (await passwordOK(input.password, existing.password)) &&
-        existing.password &&
-        (!existing.totp ||
-          authenticator.check(input.otp ?? "", decrypt(existing.totp))),
-      401,
-      "Reauthentication failed",
-    );
-    const secret = authenticator.generateSecret();
-    await User.updateOne(
-      { _id: req.user._id },
-      { $set: { totpPending: encrypt(secret) } },
-    );
-    res.json({
-      secret,
-      uri: authenticator.keyuri(req.user.email, "Bowlistry", secret),
-    });
-  }),
-);
-auth.post(
-  "/totp/enable",
-  requireUser,
-  limit,
-  wrap(async (req, res) => {
-    assert(req.user.role === "admin", 403, "Access denied");
-    const { otp } = parse(
-      z.object({ otp: z.string().regex(/^\d{6}$/) }).strict(),
-      req.body,
-    );
-    const u = await User.findById(req.user._id).select("+totpPending");
-    assert(
-      u.totpPending && authenticator.check(otp, decrypt(u.totpPending)),
-      400,
-      "Invalid code",
-    );
-    await User.updateOne(
-      { _id: u._id },
-      { $set: { totp: u.totpPending }, $unset: { totpPending: 1 } },
-    );
-    res.json({ ok: true });
   }),
 );
 const googleKeys = createRemoteJWKSet(
@@ -483,7 +411,7 @@ async function oauthCallback(req, res) {
       verified: true,
     });
   }
-  assert(u.role !== "admin", 403, "Admin accounts must use password and MFA");
+  assert(u.role !== "admin", 403, "Use the separate admin sign-in");
   await issue(u, res);
   res.redirect(env.APP_ORIGIN + "/account?oauth=success");
 }
@@ -580,10 +508,6 @@ auth.post(
         .object({
           username: str(64),
           password: z.string().min(1).max(72),
-          otp: z
-            .string()
-            .regex(/^\d{6}$/)
-            .optional(),
         })
         .strict(),
       req.body,
@@ -591,15 +515,10 @@ auth.post(
     const u = await User.findOne({
       username: d.username,
       role: "admin",
-    }).select("+password +totp +failed +lockedUntil");
+    }).select("+password +failed +lockedUntil");
     const ok = await passwordOK(d.password, u?.password);
     const locked = u?.lockedUntil > new Date();
-    if (
-      !u ||
-      locked ||
-      !ok ||
-      (u.totp && !authenticator.check(d.otp ?? "", decrypt(u.totp)))
-    ) {
+    if (!u || locked || !ok) {
       // Lock the admin account for 30 minutes after 5 consecutive failures (password or code).
       if (u && !locked)
         await User.updateOne(
@@ -620,7 +539,7 @@ auth.post(
           ],
           { updatePipeline: true },
         );
-      assert(false, 401, "Invalid admin credentials, code or temporary lockout");
+      assert(false, 401, "Invalid admin credentials or temporary lockout");
     }
     await User.updateOne(
       { _id: u._id },

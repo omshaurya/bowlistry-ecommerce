@@ -1,5 +1,4 @@
 import { AdminLogin, Categories, Sortable, Upload } from "./Manage";
-import { Link } from "react-router-dom";
 import React, { useState } from "react";
 import { Button, Feedback, useLoad } from "./shared";
 import { api, authStore, money } from "./api";
@@ -81,9 +80,6 @@ export default function Admin() {
       <span className="eyebrow">Store management</span>
       <div className="section-title">
         <h1>Admin dashboard</h1>
-        <Link className="textlink" to="/account/profile">
-          Security
-        </Link>
         <Button
           onClick={() =>
             task(async () => {

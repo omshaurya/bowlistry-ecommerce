@@ -5,8 +5,8 @@ This project implements security controls but is not independently penetration t
 | Threat | OWASP area | Controls and remaining concern |
 |---|---|---|
 | Cross-account order/address lookup | Broken access control | Owner query, RBAC and verified review guard; test all routes with two accounts |
-| Credential theft/replay | Identification/authentication | bcrypt 12, dummy hash, rate limit, account lock, optional TOTP, 15m JWT, opaque rotating refresh hashes, family revocation; multi-tab refresh races may log out sessions |
-| Secrets/PII | Cryptographic failures | HTTPS/HSTS, environment validation, AES-GCM mail/TOTP payload, no tokens in localStorage, logging redaction; Atlas data retention/backups need operator policy |
+| Credential theft/replay | Identification/authentication | bcrypt 12, dummy hash, rate limit, account lock, single owner account (database-enforced), 15m JWT, opaque rotating refresh hashes, family revocation; multi-tab refresh races may log out sessions |
+| Secrets/PII | Cryptographic failures | HTTPS/HSTS, environment validation, AES-GCM mail payload, no tokens in localStorage, logging redaction; Atlas data retention/backups need operator policy |
 | NoSQL injection/XSS | Injection | Strict schemas/IDs, sanitize/HPP, React escaped JSX, no unsafe HTML; audit file URLs and provider messages |
 | Untrusted payment totals | Insecure design | DB-loaded inventory/prices, server discount/GST, integer paise, capture check, raw HMAC and unique event ID; reconcile late payments/refunds |
 | Malformed upload | Security misconfiguration | Admin, file size/MIME/magic bytes, signed server upload/random key; advanced file bomb scanning/moderation and cloud-specific URL lock recommended |
@@ -20,7 +20,7 @@ This project implements security controls but is not independently penetration t
 - [ ] Run npm ci/test/build/audit. Fix critical/high findings, review moderate findings and pin versions.
 - [ ] Complete live integration tests using isolated test database, accounts and payment test credentials. No real card numbers.
 - [ ] Perform third-party/manual security assessment and validate rate-limit behavior with actual proxy topology. Add shared store before multiple instances.
-- [ ] Verify bearer access, refresh hash reuse, expiry, lockout, CSRF, OAuth state/nonce, role changes and admin MFA recovery. Require MFA policy for actual administrators; this build offers optional TOTP.
+- [ ] Verify bearer access, refresh hash reuse, expiry, lockout, CSRF, OAuth state/nonce and role changes. The store owner signs in with username and password only (no two-step login, by owner decision), so use a long unique ADMIN_PASSWORD.
 - [ ] Check Razorpay capture, webhook HMAC raw bytes, duplicate event delivery, insufficient stock, late payments, refunds, reconciliation and payment gateway compliance.
 - [ ] Review SMTP domain authentication, encrypted queue payloads, bounce handling and alerts.
 - [ ] Verify Atlas network allowlist, least privilege, TLS, database size, key rotation and tested encrypted backups.

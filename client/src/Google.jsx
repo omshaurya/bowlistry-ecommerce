@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api, csrf } from "./api";
+import { useShop } from "./store";
 let sdk;
 function load() {
   if (window.google?.accounts) return Promise.resolve();
@@ -16,15 +17,16 @@ function load() {
 }
 export function Google({ clientId, complete }) {
   const ref = useRef(),
+    [ready, setReady] = useState(false),
     [error, fail] = useState("");
+  const dark = useShop((s) => s.dark);
   useEffect(() => {
     if (!clientId) return;
     let active = true;
     async function start() {
       const [, nonce] = await Promise.all([load(), csrf()]);
       if (!active) return;
-      const id = window.google.accounts.id;
-      id.initialize({
+      window.google.accounts.id.initialize({
         client_id: clientId,
         nonce,
         auto_select: false,
@@ -43,21 +45,52 @@ export function Google({ clientId, complete }) {
           }
         },
       });
-      id.renderButton(ref.current, {
-        theme: "outline",
-        size: "large",
-        text: "continue_with",
-        width: Math.min(340, ref.current.clientWidth),
-      });
+      setReady(true);
     }
     start().catch((e) => active && fail(e.message));
     return () => {
       active = false;
     };
   }, [clientId]);
+  // Google draws the button at a fixed pixel width (200–400), so match the form and redraw on resize or theme change.
+  useEffect(() => {
+    if (!ready || !ref.current) return;
+    let width = 0,
+      frame;
+    function draw() {
+      const next = Math.round(
+        Math.max(200, Math.min(400, ref.current.parentElement.clientWidth)),
+      );
+      if (next === width) return;
+      width = next;
+      ref.current.replaceChildren();
+      window.google.accounts.id.renderButton(ref.current, {
+        type: "standard",
+        theme: dark ? "filled_black" : "outline",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        logo_alignment: "center",
+        width,
+      });
+    }
+    draw();
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(draw);
+    });
+    watch.observe(ref.current.parentElement);
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [ready, dark]);
   return clientId ? (
     <>
-      <div ref={ref} />
+      <div className="auth-divider">or</div>
+      <div className="google-signin">
+        <div ref={ref} />
+      </div>
       {error && <p role="alert">{error}</p>}
     </>
   ) : (

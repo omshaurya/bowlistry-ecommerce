@@ -27,7 +27,6 @@
 | Nodemailer | SMTP transactional email through provider of choice | mail.js |
 | Mongo-backed worker | Durable email retries with lease, exponential delay, failed records and checkout expiry | mail.js, orders.js |
 | Cloudinary + multer + file-type | Admin-only server-signed media uploads with size/MIME/magic-byte checks | admin.js |
-| otplib | Optional admin TOTP | auth.js |
 | Pino | Structured log with request/response metadata and redaction | index.js |
 | Node test runner | Pure security/business logic tests and optional live endpoint tests | server/test |
 | GitHub Actions + Dependabot | Repeatable build, audit CI and weekly dependency updates | .github |
@@ -57,7 +56,7 @@ In development, Vite serves the browser and proxies /api to Express. In producti
 ### Logical data model
 | Collection | Important fields and invariant |
 |---|---|
-| users | unique normalized email; provider subject; selected-hidden password and MFA secret; role, addresses, wishlist |
+| users | unique normalized email; provider subject; selected-hidden password; role (one admin, unique index single_owner), addresses, wishlist |
 | refreshes | unique SHA-256 token hash; family, user, used/revoked, TTL expiry |
 | tokens | unique hash, purpose, user and TTL; consumed atomically |
 | oauths | hashed state, browser-bound hash, nonce, PKCE verifier, expiry |
@@ -98,7 +97,7 @@ Online checkout reserves stock for 30 minutes. The worker restores cancelled/exp
 
 ### Authentication sequence
 - Sign-up normalizes email, hashes password with bcrypt cost 12, sends generic response and queues verification with a random single-use token. The token itself is hashed; email queue payload containing the link is encrypted.
-- Sign-in compares against a dummy bcrypt hash when no account exists, locks accounts after repeated failures, and optionally verifies an admin TOTP.
+- Sign-in compares against a dummy bcrypt hash when no account exists, and locks accounts after repeated failures.
 - Access token: issuer/audience-bound HS256, 15 minutes, stored only in React memory. Refresh token: random opaque value, hash stored in database, HttpOnly/Secure production/SameSite Strict cookie. Refresh rotates in a transaction. Reuse marks the whole family revoked; API also checks a live family record.
 - CSRF: the server issues a random double-submit cookie and returns the value; state-changing requests must carry matching X-CSRF-Token plus exact Origin. OAuth callback exception uses a one-time browser-bound state and nonce instead.
 - Google: authorization code with S256 challenge, server exchange, JWKS validation of issuer, audience, expiry, subject and nonce. Apple: confidential code exchange using an ES256 client-secret JWT, form_post callback, browser-bound state and JWKS validation. Apple web configuration requires HTTPS; its documented flow doesn't expose PKCE parameters, so it isn't simulated.
@@ -115,7 +114,6 @@ Online checkout reserves stock for 30 minutes. The worker restores cancelled/exp
 | POST /api/auth/address; DELETE /api/auth/address/:id | Saved address | owner |
 | POST /api/auth/wishlist/:id | Toggle saved product | owner |
 | GET /api/auth/oauth/:provider/start and callback | Social sign-in | state + nonce |
-| POST /api/auth/totp/setup and /enable | Optional admin authenticator | admin |
 | GET /api/products | Search, category, price and sorting | public |
 | GET /api/products/detail/:slug, /saved?ids= | Product details / saved items | public |
 | POST /api/products/:id/review | Verified buyer review | verified owner |
@@ -206,7 +204,7 @@ Development permits HTTP cookies (Secure=false only in development), uses Vite p
 9. Account > Order history shows the current shipping/payment status and tracking code. Review only after the admin marks delivery complete.
 
 ## 6. Step-by-step: push a product from admin to storefront
-1. Run seed once to create the administrator; sign in at /login using ADMIN_EMAIL and ADMIN_PASSWORD. Set up authenticator in Account.
+1. Run seed once to create the single owner account; sign in at /admin with ADMIN_USERNAME and ADMIN_PASSWORD. Re-running seed updates that owner's username and email and never adds a second admin.
 2. Open Admin dashboard > Products. Select New product or Edit an inactive seeded item.
 3. Input product name, URL slug (lowercase, hyphen separated and unique), category, description, selling price / MRP in INR, GST rate and actual available stock.
 4. Upload 4–6 supplier-approved images using the image picker. URLs are appended after backend validation. Remove any placeholder URL from the list.
@@ -228,7 +226,7 @@ Recommended first deployment: a paid/always-on Node hosting service in a near-In
 | Scenario | Expected |
 |---|---|
 | Register & verify | Generic response; email accepted; expired/reused verify token rejected |
-| Account login | Invalid login generic; five failures lock account; verify admin TOTP |
+| Account login | Invalid login generic; five failures lock account |
 | Refresh reuse | Used refresh rejected and family revoked; access token no longer works |
 | CSRF & CORS | Invalid origin / mismatched or missing token denied |
 | IDOR | User A cannot access user B's order/address |

@@ -5,7 +5,7 @@ export const useShop = create(
     (set) => ({
       cart: [],
       wishlist: [],
-      dark: false,
+      dark: true,
       drawer: false,
       add: (p, n = 1) =>
         set((s) => {
@@ -57,6 +57,10 @@ export const useShop = create(
     }),
     {
       name: "bowlistry-shopping-preferences",
+      // Version 1 made dark mode the default: everyone starts in dark mode once, then their choice is kept.
+      version: 1,
+      migrate: (state, version) =>
+        version < 1 ? { ...state, dark: true } : state,
       partialize: (s) => ({
         cart: s.owner ? [] : s.cart,
         wishlist: s.wishlist,

@@ -29,8 +29,6 @@ const user = new Schema(
     appleSub: { type: String, sparse: true, unique: true },
     failed: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, select: false },
-    totp: { type: String, select: false },
-    totpPending: { type: String, select: false },
     addresses: [address],
     wishlist: [{ type: oid, ref: "Product" }],
   },
@@ -206,6 +204,11 @@ codProof.index({ user: 1 }, { unique: true });
 const codCounter = new Schema(
   { user: { type: oid, unique: true }, count: { type: Number, default: 0 } },
   opts,
+);
+// The store has exactly one owner: the database refuses a second admin account.
+user.index(
+  { role: 1 },
+  { unique: true, partialFilterExpression: { role: "admin" }, name: "single_owner" },
 );
 export const User = mongoose.model("User", user),
   Refresh = mongoose.model("Refresh", refresh),

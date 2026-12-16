@@ -35,6 +35,7 @@ import { workMail } from "./mail.js";
 import { ProductImage } from "./models.js";
 import { serverless } from "./config.js";
 import { timingSafeEqual } from "node:crypto";
+import { renderPage } from "./seo.js";
 export const app = express();
 export const log = pino({
   redact: [
@@ -137,6 +138,7 @@ app.use(mongoSanitize());
 app.use(hpp());
 app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
+  res.set("X-Robots-Tag", "noindex"); // JSON responses never belong in search results
   if (req.path === "/auth/oauth/apple/callback" && req.method === "POST")
     return next();
   return csrf(req, res, next);
@@ -254,13 +256,14 @@ app.get(
     if (sitemapCache.expires < Date.now()) {
       const filter = await published();
       const [products, categories] = await Promise.all([
-        Product.find(filter).select("slug updatedAt").lean(),
-        Category.find({ active: true }).select("slug").lean(),
+        Product.find(filter).select("slug updatedAt images").lean(),
+        Category.find({ active: true }).select("slug updatedAt").lean(),
       ]);
       const pages = [
         "/",
         "/shop",
         "/offers",
+        "/journal",
         "/about",
         "/contact",
         "/faq",
@@ -271,16 +274,22 @@ app.get(
       ].map((p) => ({ loc: p }));
       const urls = [
         ...pages,
-        ...categories.map((c) => ({ loc: "/category/" + c.slug })),
+        ...categories.map((c) => ({
+          loc: "/category/" + c.slug,
+          lastmod: c.updatedAt?.toISOString().slice(0, 10),
+        })),
         ...products.map((p) => ({
           loc: "/product/" + p.slug,
           lastmod: p.updatedAt?.toISOString().slice(0, 10),
+          images: (p.images ?? []).map((i) =>
+            /^https?:/.test(i) ? i : env.APP_ORIGIN + i,
+          ),
         })),
       ];
       sitemapCache = {
         expires: Date.now() + 3600000,
         body:
-          '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
           urls
             .map(
               (u) =>
@@ -288,6 +297,14 @@ app.get(
                 xml(env.APP_ORIGIN + u.loc) +
                 "</loc>" +
                 (u.lastmod ? "<lastmod>" + u.lastmod + "</lastmod>" : "") +
+                (u.images ?? [])
+                  .map(
+                    (i) =>
+                      "<image:image><image:loc>" +
+                      xml(i) +
+                      "</image:loc></image:image>",
+                  )
+                  .join("") +
                 "</url>",
             )
             .join("\n") +
@@ -313,10 +330,13 @@ app.get(
       .send(img.data.buffer ? Buffer.from(img.data.buffer) : img.data);
   }),
 );
-if (prod && !serverless) {
-  const path = fileURLToPath(new URL("../../client/dist", import.meta.url));
-  app.use(express.static(path, { maxAge: "1d" }));
-  app.get("*", (req, res) => res.sendFile(path + "/index.html"));
+// Pages: in production every HTML route gets server-rendered SEO tags and a text summary.
+if (prod || serverless) {
+  if (!serverless) {
+    const path = fileURLToPath(new URL("../../client/dist", import.meta.url));
+    app.use(express.static(path, { maxAge: "1d", index: false }));
+  }
+  app.get("*", wrap(renderPage));
 }
 app.use((err, req, res, next) => {
   const code =

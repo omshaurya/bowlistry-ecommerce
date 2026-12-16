@@ -47,6 +47,13 @@ import {
   Package,
   Settings,
   LogOut,
+  MapPin,
+  LayoutGrid,
+  UserRound,
+  BadgeCheck,
+  KeyRound,
+  Download,
+  Trash2,
 } from "lucide-react";
 import { api, authStore, initAuth, money } from "./api";
 import { useShop } from "./store";
@@ -70,6 +77,13 @@ const Info = React.lazy(() => import("./Info"));
 
 gsap.registerPlugin(ScrollTrigger);
 import { Button, Feedback, useLoad } from "./shared";
+import { useSeo } from "./Seo.jsx";
+import {
+  productMeta,
+  categoryMeta,
+  notFoundMeta,
+  SOCIAL,
+} from "../../shared/seo.js";
 const Admin = React.lazy(() => import("./Admin"));
 function Skeleton() {
   return (
@@ -99,7 +113,7 @@ function Header() {
       </div>
       <header>
         <Link className="brand" to="/">
-          <img src="/logo.png" alt="" />
+          <img src="/brand-logo.webp" width="37" height="37" alt="" />
           Bowlistry<span>.</span>
         </Link>
         <button
@@ -333,7 +347,10 @@ function Home() {
         </div>
         <div className="hero-visual">
           <img
-            src="/cover.png"
+            src="/cover.webp"
+            width="1400"
+            height="732"
+            fetchpriority="high"
             alt="Bowlistry collection of lifestyle, beauty, accessories and toys"
           />
         </div>
@@ -415,6 +432,8 @@ function Shop({ onlyWish = false }) {
   const FilterPanel = mobile ? "dialog" : "div";
   const params = new URLSearchParams(raw);
   if (category) params.set("category", category);
+  const current = category && categories.find((c) => c.slug === category);
+  useSeo(current ? categoryMeta(current, location.origin) : null);
   function setParams(next) {
     if (category) nav("/shop?" + new URLSearchParams(next));
     else setRaw(next);
@@ -584,6 +603,13 @@ function Detail() {
   const { data, error, loading } = useLoad(
     () => api("/products/detail/" + slug),
     [slug],
+  );
+  useSeo(
+    data?.product?.slug === slug
+      ? productMeta(data.product, location.origin)
+      : error
+        ? notFoundMeta()
+        : null,
   );
   if (loading)
     return (
@@ -1189,6 +1215,64 @@ function DemoLink() {
     </p>
   ) : null;
 }
+const orderStatus = {
+  creating: ["Processing", "wait"],
+  pending: ["Awaiting payment", "wait"],
+  payment_review: ["Payment under review", "wait"],
+  confirmed: ["Confirmed", "ok"],
+  shipped: ["Shipped", "info"],
+  delivered: ["Delivered", "ok"],
+  cancelled: ["Cancelled", "bad"],
+};
+const shortDate = (d) =>
+  d
+    ? new Date(d).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
+function OrderRow({ o }) {
+  const [label, tone] = orderStatus[o.status] ?? [o.status, "wait"];
+  const count = o.items.reduce((n, i) => n + (i.quantity || 1), 0);
+  return (
+    <Link className="order-row account-order" to={"/order/" + o._id + "/track"}>
+      <span className="order-icon" aria-hidden="true">
+        <Package size={20} />
+      </span>
+      <div>
+        <strong>{o.items.map((i) => i.name).join(", ")}</strong>
+        <p>
+          {o._id.startsWith("saved-") ? "Demo · " : ""}
+          {shortDate(o.createdAt)} · {count} {count === 1 ? "item" : "items"} ·{" "}
+          {money(o.total)}
+        </p>
+      </div>
+      <span className={"status-chip " + tone}>{label}</span>
+      <ChevronRight aria-hidden="true" />
+    </Link>
+  );
+}
+function AddressCard({ a, remove }) {
+  return (
+    <div className="address-card">
+      <MapPin size={18} aria-hidden="true" />
+      <div>
+        <strong>{a.name}</strong>
+        <p>
+          {[a.line1, a.line2, a.area, a.city, a.state].filter(Boolean).join(", ")}
+          {a.pin ? " – " + a.pin : ""}
+        </p>
+        {a.phone && <p className="muted">{a.phone}</p>}
+      </div>
+      {remove && (
+        <button className="textlink" onClick={remove}>
+          Remove
+        </button>
+      )}
+    </div>
+  );
+}
 function Account() {
   const part = useLocation().pathname.split("/")[2] || "overview";
   const heading = {
@@ -1198,23 +1282,12 @@ function Account() {
     overview: "Your account",
   }[part];
   const overview = part === "overview";
-  const links = (
-    <nav className="accountLinks" aria-label="Account">
-      <Link to="/account">Overview</Link>
-      {["profile", "addresses", "orders"].map((x) => (
-        <NavLink key={x} to={"/account/" + x}>
-          {x}
-        </NavLink>
-      ))}
-    </nav>
-  );
   const user = authStore((s) => s.user);
+  const localWish = useShop((s) => s.wishlist.length);
   const [address, setAddress] = useState(blankAddress),
+    [adding, setAdding] = useState(false),
     [notice, setNotice] = useState(""),
-    [err, setErr] = useState(""),
-    [setup, setSetup] = useState(null),
-    [otp, setOtp] = useState(""),
-    [reauth, setReauth] = useState("");
+    [err, setErr] = useState("");
   const {
     data,
     loading,
@@ -1234,6 +1307,7 @@ function Account() {
   const act = async (fn) => {
     try {
       setErr("");
+      setNotice("");
       await fn();
     } catch (e) {
       setErr(e.message);
@@ -1241,154 +1315,222 @@ function Account() {
   };
   if (!user)
     return (
-      <main className="section">
-        <h1>{heading}</h1>
-        {links}
-        <p>
-          Sign in to see your saved details and order history across devices.
-        </p>
-        <Link className="textlink" to="/register">
-          Create account
-        </Link>{" "}
-        ·{" "}
-        <Link className="textlink" to="/forgot-password">
-          Forgot password?
-        </Link>
-        <DemoLink />
-        <Link className="btn" to="/login">
-          Sign in
-        </Link>
+      <main className="section account-page">
+        <div className="panel account-signedout">
+          <span className="eyebrow">Your Bowlistry account</span>
+          <h1>{heading}</h1>
+          <p>
+            Sign in to see your orders, saved addresses and wishlist on every
+            device.
+          </p>
+          <div className="account-actions">
+            <Link className="btn" to="/login">
+              Sign in
+            </Link>
+            <Link className="btn secondary" to="/register">
+              Create account
+            </Link>
+          </div>
+          <Link className="textlink" to="/forgot-password">
+            Forgot password?
+          </Link>
+          <DemoLink />
+        </div>
       </main>
     );
-  return (
-    <main className="section">
-      <div className="section-title">
-        <h1>{overview ? "Hello, " + user.name : heading}</h1>
-        <DemoLink />
-        <Button
-          className="secondary"
-          onClick={() =>
-            act(async () => {
-              await api("/auth/logout", { method: "POST" });
-              authStore.getState().setSession(null);
-              nav("/");
-            })
-          }
-        >
-          <LogOut size={18} /> Sign out
-        </Button>
+  const first = (user.name || "there").trim().split(/\s+/)[0];
+  const initials =
+    (user.name || user.email)
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "B";
+  const wishCount = user.wishlist?.length ?? localWish;
+  const addresses = user.addresses ?? [];
+  const orders = data ?? [];
+  const removeAddress = (a) => () =>
+    act(async () => {
+      await api("/auth/address/" + a._id, { method: "DELETE" });
+      authStore.getState().setUser(await api("/auth/me"));
+    });
+  const signOut = () =>
+    act(async () => {
+      await api("/auth/logout", { method: "POST" });
+      authStore.getState().setSession(null);
+      nav("/");
+    });
+  const ordersList = (list) =>
+    loading ? (
+      <p className="muted">Loading your orders…</p>
+    ) : orderError ? (
+      <Feedback error={orderError} />
+    ) : list.length ? (
+      list.map((o) => <OrderRow key={o._id} o={o} />)
+    ) : (
+      <div className="account-empty">
+        <ShoppingBag aria-hidden="true" />
+        <p>No orders yet. Your purchases will appear here.</p>
+        <Link className="btn" to="/shop">
+          Start shopping
+        </Link>
       </div>
-      {links}
-      {(overview || part === "profile") && (
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const name = e.target.displayName.value;
-            act(async () => {
-              authStore.getState().setUser(
-                await api("/auth/profile", {
-                  method: "POST",
-                  body: { name },
-                }),
-              );
-              setNotice("Profile saved");
-            });
-          }}
-        >
-          <h2>Profile</h2>
-          <p>{user.email}</p>
-          <label>
-            Display name
-            <input
-              name="displayName"
-              defaultValue={user.name}
-              maxLength={80}
-              required
-            />
-          </label>
-          <Button>Save profile</Button>
-        </form>
-      )}
+    );
+  const tabs = [
+    ["overview", "Overview", LayoutGrid, "/account"],
+    ["orders", "Orders", Package, "/account/orders"],
+    ["addresses", "Addresses", MapPin, "/account/addresses"],
+    ["profile", "Profile", UserRound, "/account/profile"],
+  ];
+  return (
+    <main className="section account-page">
+      <section className="panel account-hero">
+        <span className="account-avatar" aria-hidden="true">
+          {initials}
+        </span>
+        <div className="account-who">
+          <span className="eyebrow">My account</span>
+          <h1>{overview ? "Hello, " + first : heading}</h1>
+          <p>
+            {user.email}
+            {user.verified ? (
+              <span className="status-chip ok">
+                <BadgeCheck size={14} /> Verified
+              </span>
+            ) : (
+              <span className="status-chip wait">Not verified</span>
+            )}
+          </p>
+          {user.since && (
+            <p className="muted">Member since {shortDate(user.since)}</p>
+          )}
+        </div>
+        <div className="account-actions">
+          {user.role === "admin" && (
+            <Link className="btn" to="/admin">
+              <Settings size={18} /> Admin dashboard
+            </Link>
+          )}
+          <Button className="secondary" onClick={signOut}>
+            <LogOut size={18} /> Sign out
+          </Button>
+        </div>
+      </section>
       {!user.verified && (
-        <p className="alert">
-          Email not verified.{" "}
+        <p className="alert account-verify">
+          Please verify your email to place orders.{" "}
           <button
+            className="textlink"
             onClick={() =>
               act(async () => {
                 await api("/auth/resend", {
                   method: "POST",
                   body: { email: user.email },
                 });
-                setNotice("Check your email");
+                setNotice("Verification email sent. Check your inbox.");
               })
             }
           >
-            Resend verification
+            Resend verification email
           </button>
         </p>
       )}
-      {user.role === "admin" && (
-        <Link className="btn" to="/admin">
-          <Settings /> Admin dashboard
-        </Link>
-      )}
+      <nav className="account-tabs" aria-label="Account">
+        {tabs.map(([key, label, Icon, to]) => (
+          <Link
+            key={key}
+            to={to}
+            className={part === key ? "active" : ""}
+            aria-current={part === key ? "page" : undefined}
+          >
+            <Icon size={18} aria-hidden="true" /> {label}
+          </Link>
+        ))}
+      </nav>
       <Feedback notice={notice} error={err} />
-      <div className={overview ? "account-grid" : ""}>
-        {(overview || part === "orders") && (
-          <section className="panel">
-            <h2>Order history</h2>
-            <Feedback error={orderError} />
-            {loading ? (
-              <p>Loading…</p>
-            ) : orderError ? null : data?.length ? (
-              data.map((o) => (
-                <Link
-                  className="order-row"
-                  to={"/order/" + o._id + "/track"}
-                  key={o._id}
-                >
-                  <Package />
-                  <div>
-                    <strong>{o.items.map((i) => i.name).join(", ")}</strong>
-                    <p>
-                      {o._id.startsWith("saved-") ? "Demo · " : ""}
-                      {o.paymentStatus} · {o.status} · {money(o.total)}
-                    </p>
-                  </div>
-                  <ChevronRight />
-                </Link>
-              ))
-            ) : (
-              <p>No orders yet.</p>
-            )}
-          </section>
-        )}
-        {(overview || part === "addresses") && (
-          <section className="panel">
-            <h2>Saved addresses</h2>
-            {!user.addresses?.length && (
-              <p>No addresses saved. Add your first one below.</p>
-            )}
-            {user.addresses?.map((a) => (
-              <div key={a._id} className="summary-line">
-                <span>
-                  {a.name} · {a.line1}, {a.pin}
-                </span>
-                <button
-                  className="textlink"
-                  onClick={() =>
-                    act(async () => {
-                      await api("/auth/address/" + a._id, { method: "DELETE" });
-                      authStore.getState().setUser(await api("/auth/me"));
-                    })
-                  }
-                >
-                  Remove
-                </button>
+      {overview && (
+        <>
+          <div className="account-stats">
+            <Link className="panel account-stat" to="/account/orders">
+              <Package aria-hidden="true" />
+              <strong>{loading ? "…" : orders.length}</strong>
+              <span>{orders.length === 1 ? "Order" : "Orders"}</span>
+            </Link>
+            <Link className="panel account-stat" to="/wishlist">
+              <Heart aria-hidden="true" />
+              <strong>{wishCount}</strong>
+              <span>Wishlist</span>
+            </Link>
+            <Link className="panel account-stat" to="/account/addresses">
+              <MapPin aria-hidden="true" />
+              <strong>{addresses.length}</strong>
+              <span>
+                Saved {addresses.length === 1 ? "address" : "addresses"}
+              </span>
+            </Link>
+          </div>
+          <div className="account-grid">
+            <section className="panel">
+              <div className="panel-head">
+                <h2>Recent orders</h2>
+                {orders.length > 3 && (
+                  <Link className="textlink" to="/account/orders">
+                    View all <ArrowRight size={14} />
+                  </Link>
+                )}
               </div>
+              {ordersList(orders.slice(0, 3))}
+            </section>
+            <section className="panel">
+              <div className="panel-head">
+                <h2>Delivery address</h2>
+                <Link className="textlink" to="/account/addresses">
+                  Manage <ArrowRight size={14} />
+                </Link>
+              </div>
+              {addresses[0] ? (
+                <AddressCard a={addresses[0]} />
+              ) : (
+                <div className="account-empty">
+                  <MapPin aria-hidden="true" />
+                  <p>Save an address for faster checkout.</p>
+                  <Link className="btn secondary" to="/account/addresses">
+                    Add address
+                  </Link>
+                </div>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+      {part === "orders" && (
+        <section className="panel">
+          <h2>All orders</h2>
+          {ordersList(orders)}
+        </section>
+      )}
+      {part === "addresses" && (
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Saved addresses</h2>
+            {!adding && (
+              <Button className="secondary" onClick={() => setAdding(true)}>
+                <Plus size={16} /> Add address
+              </Button>
+            )}
+          </div>
+          {!addresses.length && !adding && (
+            <p className="muted">No addresses saved yet.</p>
+          )}
+          <div className="address-grid">
+            {addresses.map((a) => (
+              <AddressCard key={a._id} a={a} remove={removeAddress(a)} />
             ))}
+          </div>
+          {(adding || !addresses.length) && (
             <form
+              className="address-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 act(async () => {
@@ -1399,116 +1541,146 @@ function Account() {
                     }),
                   );
                   setAddress(blankAddress);
+                  setAdding(false);
+                  setNotice("Address saved");
                 });
               }}
             >
+              <h3>New address</h3>
               <AddressFields value={address} set={setAddress} />
-              <Button>Save address</Button>
+              <div className="account-actions">
+                <Button>Save address</Button>
+                {addresses.length > 0 && (
+                  <Button
+                    type="button"
+                    className="secondary"
+                    onClick={() => setAdding(false)}
+                  >
+                    Cancel
+                  </Button>
+                )}
+              </div>
             </form>
-          </section>
-        )}
-      </div>
-      {(overview || part === "profile") && user.role === "admin" && (
-        <section className="panel">
-          <h2>Admin authenticator</h2>
-          <label>
-            Re-enter account password
-            <input
-              type="password"
-              value={reauth}
-              onChange={(e) => setReauth(e.target.value)}
-            />
-          </label>
-          <label>
-            Existing TOTP code (if enabled)
-            <input
-              inputMode="numeric"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-            />
-          </label>
-          <Button
-            onClick={() =>
-              act(async () => {
-                setSetup(
-                  await api("/auth/totp/setup", {
-                    method: "POST",
-                    body: { password: reauth, ...(otp ? { otp } : {}) },
-                  }),
-                );
-                setReauth("");
-                setOtp("");
-              })
-            }
-          >
-            Set up TOTP
-          </Button>
-          {setup && (
-            <>
-              <p>Enter this secret into your authenticator app privately:</p>
-              <code>{setup.secret}</code>
-              <label>
-                Current code
-                <input value={otp} onChange={(e) => setOtp(e.target.value)} />
-              </label>
-              <Button
-                onClick={() =>
-                  act(async () => {
-                    await api("/auth/totp/enable", {
-                      method: "POST",
-                      body: { otp },
-                    });
-                    setSetup(null);
-                    setNotice("Two-factor authentication enabled");
-                  })
-                }
-              >
-                Enable
-              </Button>
-            </>
           )}
         </section>
       )}
-      <section className="panel">
-        <h2>Privacy controls</h2>
-        <Button
-          className="secondary"
-          onClick={() =>
-            act(async () => {
-              const d = await api("/privacy/export");
-              const u = URL.createObjectURL(
-                new Blob([JSON.stringify(d, null, 2)], {
-                  type: "application/json",
-                }),
-              );
-              const a = document.createElement("a");
-              a.href = u;
-              a.download = "bowlistry-data.json";
-              a.click();
-              URL.revokeObjectURL(u);
-            })
-          }
-        >
-          Export my data
-        </Button>
-        <Button
-          className="secondary"
-          onClick={() => {
-            if (
-              confirm(
-                "Delete your profile? Transaction records may be retained for accounting.",
-              )
-            )
+      {part === "profile" && (
+        <div className="account-grid">
+          <form
+            className="panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = e.target.displayName.value;
               act(async () => {
-                await api("/privacy/account", { method: "DELETE" });
-                authStore.getState().setSession(null);
-                nav("/");
+                authStore.getState().setUser(
+                  await api("/auth/profile", {
+                    method: "POST",
+                    body: { name },
+                  }),
+                );
+                setNotice("Profile saved");
               });
-          }}
-        >
-          Delete my profile
-        </Button>
-      </section>
+            }}
+          >
+            <h2>Personal details</h2>
+            <label>
+              Full name
+              <input
+                name="displayName"
+                defaultValue={user.name}
+                maxLength={80}
+                required
+                autoComplete="name"
+              />
+            </label>
+            <label>
+              Email
+              <input value={user.email} readOnly disabled />
+            </label>
+            <Button>Save changes</Button>
+          </form>
+          <section className="panel">
+            <h2>Sign-in &amp; security</h2>
+            <div className="account-setting">
+              <KeyRound size={18} aria-hidden="true" />
+              <div>
+                <strong>
+                  {user.google ? "Google account" : "Email and password"}
+                </strong>
+                <p className="muted">
+                  {user.google
+                    ? "You sign in with Google. Manage your password in your Google account."
+                    : "We'll email you a secure link to choose a new password."}
+                </p>
+              </div>
+            </div>
+            {!user.google && (
+              <Button
+                className="secondary"
+                onClick={() =>
+                  act(async () => {
+                    await api("/auth/forgot", {
+                      method: "POST",
+                      body: { email: user.email },
+                    });
+                    setNotice("Password reset link sent to " + user.email);
+                  })
+                }
+              >
+                Send password reset link
+              </Button>
+            )}
+          </section>
+          <section className="panel">
+            <h2>Your data</h2>
+            <p className="muted">
+              Download a copy of your profile and orders
+              {user.role === "admin" ? "." : ", or delete your profile."}
+            </p>
+            <div className="account-actions">
+              <Button
+                className="secondary"
+                onClick={() =>
+                  act(async () => {
+                    const d = await api("/privacy/export");
+                    const u = URL.createObjectURL(
+                      new Blob([JSON.stringify(d, null, 2)], {
+                        type: "application/json",
+                      }),
+                    );
+                    const a = document.createElement("a");
+                    a.href = u;
+                    a.download = "bowlistry-data.json";
+                    a.click();
+                    URL.revokeObjectURL(u);
+                  })
+                }
+              >
+                <Download size={16} /> Export my data
+              </Button>
+              {user.role !== "admin" && (
+                <Button
+                  className="secondary danger"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Delete your profile? Transaction records may be retained for accounting.",
+                      )
+                    )
+                      act(async () => {
+                        await api("/privacy/account", { method: "DELETE" });
+                        authStore.getState().setSession(null);
+                        nav("/");
+                      });
+                  }}
+                >
+                  <Trash2 size={16} /> Delete my profile
+                </Button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
@@ -1653,6 +1825,7 @@ function Privacy() {
   );
 }
 function Footer() {
+  const categories = React.useContext(Catalog);
   return (
     <footer>
       <div>
@@ -1660,6 +1833,15 @@ function Footer() {
           Bowlistry<span>.</span>
         </Link>
         <p>Everyday essentials. Extraordinary finds.</p>
+        {SOCIAL.length > 0 && (
+          <nav aria-label="Bowlistry on social media" className="footer-social">
+            {SOCIAL.map((s) => (
+              <a key={s.url} href={s.url} rel="me noopener" target="_blank">
+                {s.name}
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
       <div>
         <Link to="/shop">Shop all</Link>
@@ -1680,6 +1862,15 @@ function Footer() {
         )}
         <Link to="/privacy">Privacy & cookies</Link>
       </div>
+      {categories.length > 0 && (
+        <nav aria-label="Collections" className="footer-collections">
+          {categories.map((c) => (
+            <Link key={c.slug} to={"/category/" + c.slug}>
+              {c.name}
+            </Link>
+          ))}
+        </nav>
+      )}
       <small>© {new Date().getFullYear()} Bowlistry</small>
     </footer>
   );
@@ -1711,6 +1902,9 @@ function Layout() {
   }, []);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", dark ? "#191522" : "#38245b");
   }, [dark]);
   return (
     <Catalog.Provider value={categories}>
@@ -1721,7 +1915,7 @@ function Layout() {
         {isAdmin ? (
           <header>
             <Link to="/" className="brand">
-              <img src="/logo.png" alt="" />
+              <img src="/brand-logo.webp" width="37" height="37" alt="" />
               Bowlistry
             </Link>
             <Link className="textlink" to="/">

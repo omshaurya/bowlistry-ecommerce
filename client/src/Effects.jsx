@@ -10,7 +10,7 @@ export function FestiveToggle() {
   return (
     <button
       className="festive"
-      aria-label="Festive cursor and snow"
+      aria-label="Festive snow"
       aria-pressed={on}
       onClick={() => {
         localStorage.festive = on ? "off" : "on";
@@ -150,24 +150,153 @@ function Sleigh() {
           </svg>
         </div>
       </div>
-      {Array.from({ length: 22 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 47) % 100) + "%",
-            animationDuration: 10 + (i % 7) + "s",
-            animationDelay: -i * 1.61 + "s",
-          }}
-        >
-          ❄
-        </i>
-      ))}
     </div>
   );
+}
+// Canvas snowfall covering the whole viewport on every device. Sized from the canvas's own
+// box, so it follows resizes, rotation and devicePixelRatio changes (zoom, moving screens).
+function Snow() {
+  const ref = useRef();
+  useEffect(() => {
+    const canvas = ref.current,
+      ctx = canvas.getContext("2d"),
+      root = document.documentElement;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    function sprite(color) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 48;
+      const g = c.getContext("2d");
+      g.translate(24, 24);
+      g.strokeStyle = color;
+      g.lineWidth = 3.2;
+      g.lineCap = "round";
+      for (let i = 0; i < 6; i++) {
+        g.rotate(Math.PI / 3);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(0, -20);
+        g.moveTo(0, -11);
+        g.lineTo(-6, -16);
+        g.moveTo(0, -11);
+        g.lineTo(6, -16);
+        g.stroke();
+      }
+      return c;
+    }
+    const looks = {
+      light: { color: "#a586c3", sprite: sprite("#a586c3") },
+      dark: { color: "#e6dcff", sprite: sprite("#e6dcff") },
+    };
+    let w = 0,
+      h = 0,
+      dpr = 1,
+      raf = 0,
+      last = 0,
+      density;
+    const flakes = [];
+    // Golden-ratio steps spread new flakes evenly across the width without visible
+    // patterns, so they never bunch into columns the way purely random positions can.
+    let spread = Math.random();
+    const nextX = () => ((spread = (spread + 0.618034) % 1) * (w + 60)) - 30;
+    // Small flakes are common, large ones rare; larger ones fall faster.
+    function spawn(f, atTop) {
+      f.r = 1 + Math.random() ** 2 * 3.4;
+      f.x = nextX();
+      f.y = atTop ? -f.r * 4 : rand(-h * 0.1, h);
+      f.vy = 24 + f.r * 11 + rand(0, 14);
+      f.amp = rand(5, 20);
+      f.freq = rand(0.4, 1.1);
+      f.phase = rand(0, Math.PI * 2);
+      f.rot = rand(0, Math.PI * 2);
+      f.spin = rand(-0.6, 0.6);
+      f.alpha = rand(0.35, 0.75);
+      return f;
+    }
+    function resize() {
+      const box = canvas.getBoundingClientRect();
+      const nw = Math.max(1, Math.round(box.width)),
+        nh = Math.max(1, Math.round(box.height)),
+        nd = Math.min(window.devicePixelRatio || 1, 2);
+      if (nw === w && nh === h && nd === dpr) return;
+      // Keep flakes where they were, in proportion, so rotation doesn't bunch them up.
+      if (w && h)
+        for (const f of flakes) {
+          f.x *= nw / w;
+          f.y *= nh / h;
+        }
+      w = nw;
+      h = nh;
+      dpr = nd;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // About one flake per 11,000 px²: ~24 on a phone, ~90 on a laptop.
+      const want = Math.max(24, Math.min(120, Math.round((w * h) / 11000)));
+      while (flakes.length < want) flakes.push(spawn({}, false));
+      flakes.length = want;
+      density?.removeEventListener("change", resize);
+      density = matchMedia("(resolution: " + window.devicePixelRatio + "dppx)");
+      density.addEventListener("change", resize);
+    }
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - (last || now)) / 1000);
+      last = now;
+      const look = root.classList.contains("dark") ? looks.dark : looks.light;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = look.color;
+      for (const f of flakes) {
+        f.y += f.vy * dt;
+        f.x += 6 * dt;
+        f.phase += f.freq * dt;
+        f.rot += f.spin * dt;
+        if (f.y - f.r * 4 > h) spawn(f, true);
+        if (f.x > w + 30) f.x -= w + 60;
+        const x = f.x + Math.sin(f.phase) * f.amp;
+        ctx.globalAlpha = f.alpha;
+        if (f.r < 2.3) {
+          ctx.beginPath();
+          ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const s = f.r * 3.2;
+          ctx.save();
+          ctx.translate(x, f.y);
+          ctx.rotate(f.rot);
+          ctx.drawImage(look.sprite, -s / 2, -s / 2, s, s);
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    function start() {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    }
+    const settle = () => requestAnimationFrame(resize);
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", settle);
+    document.addEventListener("visibilitychange", start);
+    resize();
+    start();
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      density?.removeEventListener("change", resize);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("orientationchange", settle);
+      document.removeEventListener("visibilitychange", start);
+    };
+  }, []);
+  return <canvas ref={ref} className="snow-layer" aria-hidden="true" />;
 }
 export function Effects() {
   const reduced = useReducedMotion(),
     [show, set] = useState(false),
+    [snow, setSnow] = useState(false),
     [toast, say] = useState("");
   const wish = useShop((s) => s.wishlist),
     prev = useRef(wish);
@@ -186,7 +315,9 @@ export function Effects() {
   useEffect(() => {
     const mq = matchMedia("(pointer:fine) and (hover:hover)");
     function sync() {
-      set(mq.matches && localStorage.festive !== "off" && !reduced);
+      const on = localStorage.festive !== "off" && !reduced;
+      setSnow(on);
+      set(on && mq.matches);
     }
     function scroll() {
       document.documentElement.classList.toggle("compact", scrollY > 60);
@@ -208,6 +339,7 @@ export function Effects() {
   }, [reduced]);
   return (
     <>
+      {snow && <Snow />}
       {show && <Sleigh />}
       {toast && (
         <div className="toast" role="status">

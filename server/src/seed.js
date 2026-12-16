@@ -45,7 +45,9 @@ if(!await Category.exists({})){
  }}
 for(const [name,category,price,mrp,description,d1,d2] of entries){const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');await Product.updateOne({slug},{$setOnInsert:{slug,name,category,description,durability:[d1,d2],material:'Supplier specification not yet verified',warranty:'Supplier warranty not yet verified',lifespan:'Depends on use and verified specifications',images:['front','side','detail'].map(v=>'/products/'+slug+'/'+v+'.webp'),price:price*100,mrp:mrp*100,gstRate:env.GST_PERCENT,stock:25,featured:entries.findIndex(x=>x[0]===name)<8,active:!prod}},{upsert:true})}
 for(const [position,[name]] of entries.entries())await Product.updateOne({name,position:{$exists:false}},{$set:{position,categoryPosition:position}})
-await User.updateOne({email:env.ADMIN_EMAIL.toLowerCase(),role:'admin'},{$set:{username:env.ADMIN_USERNAME}})
-if(!await User.exists({email:env.ADMIN_EMAIL.toLowerCase()}))await User.create({email:env.ADMIN_EMAIL.toLowerCase(),username:env.ADMIN_USERNAME,name:'Bowlistry Admin',password:await bcrypt.hash(env.ADMIN_PASSWORD,12),role:'admin',verified:true});
+// Single owner: keep the one admin account in step with ADMIN_USERNAME/ADMIN_EMAIL (password is preserved).
+const owner=await User.findOne({role:'admin'});
+if(owner)await User.updateOne({_id:owner._id},{$set:{username:env.ADMIN_USERNAME,email:env.ADMIN_EMAIL.toLowerCase()}});
+else await User.create({email:env.ADMIN_EMAIL.toLowerCase(),username:env.ADMIN_USERNAME,name:'Bowlistry Owner',password:await bcrypt.hash(env.ADMIN_PASSWORD,12),role:'admin',verified:true});
 if(!prod)await Coupon.updateOne({code:'WELCOME10'},{$setOnInsert:{code:'WELCOME10',percent:10,maxDiscount:10000,minSubtotal:49900,active:true,expires:new Date(Date.now()+90*86400000)}},{upsert:true});
 console.log('Seeded '+entries.length+' products. Production demo products are inactive.');await mongoose.disconnect();

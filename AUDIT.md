@@ -7,7 +7,7 @@
 | B2 image uploads | **Fixed in code.** Uploads go to `UPLOAD_DIR`. The Docker image sets `/data/products` and you must mount a persistent volume at `/data`. The server logs a warning in production if it isn't set. |
 | H1 skipped tests | **Done.** All 13 tests pass against a local test database. |
 | H2 analytics consent | **Fixed.** Tag Manager loads only after "Accept analytics". The privacy page explains it and lets visitors change their choice. |
-| H3 admin login | **Fixed.** 5 failed attempts lock the admin account for 30 minutes. In production, admin APIs require an authenticator app (set it up in Admin → Security). |
+| H3 admin login | **Fixed.** 5 failed attempts lock the admin account for 30 minutes. Two-step login was later removed at the owner's request; the store has one owner account, enforced by a unique database index. |
 | H4 proxy setting | **Fixed.** Configurable with `TRUST_PROXY` (default 1). |
 | M1 coupon limits | **Fixed.** `maxUses` and `perUser` (default once per customer), editable in Admin → Coupons. |
 | M3 inventory exposure | **Fixed.** Public APIs return available units capped at 10, and never `held`. |

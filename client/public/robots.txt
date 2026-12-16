@@ -1,10 +1,13 @@
+# Bowlistry: public pages are open to all crawlers, including Googlebot.
 User-agent: *
+# Google renders pages with JavaScript and must load the public catalogue API.
+Allow: /api/products
+Disallow: /api/
 Disallow: /admin
 Disallow: /account
 Disallow: /checkout
 Disallow: /cart
 Disallow: /order/
-Disallow: /api/
 Allow: /
 
 Sitemap: https://bowlistry.com/sitemap.xml
