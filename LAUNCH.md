@@ -5,3 +5,12 @@
 3. Build with `npm ci --include=dev && npm run build`. Run `npm run seed` against the new database once with production settings. Start with `npm start`. Connect DNS, verify TLS and check /api/health. Sign in at /admin with the seeded username and password. Confirm prices, stock, photos, categories and publication before launch.
 4. Configure Google, SMTP and Razorpay test mode per README. Test registration, inbox verification, password recovery and Google login. Add a product as a guest, sign in, verify the bag and enter a valid delivery address. Cancel checkout, retry, simulate failure and then pay using Razorpay test details. Check /account/orders, /admin, webhook delivery and a single stock deduction even after replay. Mark a test order shipped and delivered. Check that a second customer cannot read it.
 5. Confirm shipping fees, tax settings, support details, policies, refund workflow and fulfilment with the store owner. Keep test orders separate from live reporting. After merchant activation and successful tests, configure live keys, RAZORPAY_MODE=live and a separate live webhook secret and subscription. Restart and reconcile the first transaction with the provider dashboard. Monitor errors and test backup restoration.
+
+## Vercel
+
+`vercel.json` and `api/index.js` run the Express API as one Vercel function and serve the built storefront from client/dist. Import the repository root in Vercel and keep the build settings from `vercel.json`. Add the variables above plus `CRON_SECRET` (`openssl rand -hex 32`) and `NODEJS_HELPERS=0`, which keeps the raw webhook body intact for Razorpay signature checks. Leave out PORT and UPLOAD_DIR. Scope the variables to Production: preview URLs fail the same-origin check.
+
+- Admin uploads are stored in MongoDB (`productimages`) because Vercel has no persistent disk. They are served from the same /products/... paths.
+- Queued email and expired reservations are processed after requests, at most every 5 seconds per instance, and by the daily cron at /api/cron/work. On a Pro plan the cron can run every minute.
+- Rate limits are kept per function instance, so they are looser than on a single server.
+- In Atlas allow access from 0.0.0.0/0 because Vercel has no fixed outbound IP.

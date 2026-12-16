@@ -64,6 +64,23 @@ export function AdminLogin() {
     </main>
   );
 }
+// Large photos are re-encoded in the browser (the server resizes to 1200 px anyway).
+async function shrink(file) {
+  if (file.size <= 3500000) return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise((done) =>
+    canvas.toBlob(done, "image/jpeg", 0.9),
+  );
+  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {
+    type: "image/jpeg",
+  });
+}
 export function Upload({ slug, receive, max = 1 }) {
   const [busy, set] = useState(false),
     [error, fail] = useState("");
@@ -73,15 +90,20 @@ export function Upload({ slug, receive, max = 1 }) {
     if (!files.length) return;
     if (files.length > max || files.some((f) => f.size > 5242880))
       return fail("Select up to " + max + " files, 5 MB each.");
-    const form = new FormData();
-    files.forEach((f) => form.append("images", f));
     set(true);
     fail("");
     try {
-      const { paths } = await api("/admin/images/" + slug, {
-        method: "POST",
-        body: form,
-      });
+      // One file per request keeps each upload under the host's 4.5 MB request limit.
+      const paths = [];
+      for (const f of files) {
+        const form = new FormData();
+        form.append("images", await shrink(f));
+        const r = await api("/admin/images/" + slug, {
+          method: "POST",
+          body: form,
+        });
+        paths.push(...r.paths);
+      }
       receive(paths);
     } catch (e) {
       fail(e.message);

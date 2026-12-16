@@ -221,6 +221,18 @@ export const User = mongoose.model("User", user),
   CodCounter = mongoose.model("CodCounter", codCounter);
 export { mongoose };
 
+// Admin uploads on hosts without a persistent disk (Vercel). Path matches the /products/... URL.
+export const ProductImage = mongoose.model(
+  "ProductImage",
+  new Schema(
+    {
+      path: { type: String, unique: true, required: true },
+      type: { type: String, default: "image/webp" },
+      data: { type: Buffer, required: true },
+    },
+    { timestamps: true, versionKey: false },
+  ),
+);
 export const Inquiry = mongoose.model(
   "Inquiry",
   new Schema({ email: String, message: String }, { timestamps: true }),

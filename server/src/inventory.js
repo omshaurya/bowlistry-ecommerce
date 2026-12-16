@@ -6,8 +6,8 @@ import { fileTypeFromBuffer } from "file-type";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { Category, Product, Audit, mongoose } from "./models.js";
-import { env } from "./config.js";
+import { Category, Product, Audit, ProductImage, mongoose } from "./models.js";
+import { env, serverless } from "./config.js";
 import { parse, id, productSchema, str } from "./validate.js";
 import { assert, wrap } from "./core.js";
 export const inventory = express.Router();
@@ -56,11 +56,13 @@ inventory.post(
         assert(false, 400, "Invalid or oversized image");
       }
     }
-    await mkdir(imageRoot + folder, { recursive: true });
     const paths = [];
+    if (!serverless) await mkdir(imageRoot + folder, { recursive: true });
     for (const buf of buffers) {
       const file = folder + "/" + randomUUID() + ".webp";
-      await writeFile(imageRoot + file, buf, { flag: "wx" });
+      if (serverless)
+        await ProductImage.create({ path: "/products/" + file, data: buf });
+      else await writeFile(imageRoot + file, buf, { flag: "wx" });
       paths.push("/products/" + file);
     }
     res.status(201).json({ paths });

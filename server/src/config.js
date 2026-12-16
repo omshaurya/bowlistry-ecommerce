@@ -88,6 +88,8 @@ const schema = z.object({
     .string()
     .default("")
     .transform((v) => (v === "local-disabled" ? "" : v)),
+  // Shared secret Vercel Cron sends to /api/cron/work.
+  CRON_SECRET: z.string().default(""),
   COD_MAX_PAISE: number(300000),
   COD_FEE_PAISE: number(3900),
   SHIPPING_PAISE: number(6900),
@@ -104,6 +106,8 @@ if (!parsed.success) {
 }
 export const env = parsed.data;
 export const prod = env.NODE_ENV === "production";
+// Vercel sets VERCEL=1 in its functions: no persistent disk and no long-running process.
+export const serverless = Boolean(process.env.VERCEL);
 if (
   prod &&
   (!env.APP_ORIGIN.startsWith("https://") ||
