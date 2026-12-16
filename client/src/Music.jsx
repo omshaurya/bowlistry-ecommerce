@@ -103,13 +103,17 @@ export default function Music() {
       }, 520);
     }
   }
-  // Music is on by default. Browsers only allow sound after the visitor's first click, tap or key,
-  // so start then (or right away if this page has already had one), unless they switched it off.
+  // Music is on by default unless the visitor switched it off. Once the tune is prepared it tries to
+  // start straight away: browsers that allow sound without a click (a site the visitor often plays
+  // media on, or one they allowed) play at once. Elsewhere the first click, tap or key starts it.
   useEffect(() => {
     if (localStorage.bowlMusic === "off") return;
     const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 1200));
     const cancelIdle = window.cancelIdleCallback ?? clearTimeout;
-    const job = idle(() => render());
+    const job = idle(() => {
+      render();
+      if (navigator.getAutoplayPolicy?.("audiocontext") !== "disallowed") begin();
+    });
     const events = ["pointerdown", "pointerup", "keydown", "touchend", "click"];
     function stop() {
       events.forEach((e) => document.removeEventListener(e, begin, true));

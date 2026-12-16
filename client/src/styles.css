@@ -725,24 +725,6 @@ label {
 .policy h2 {
   margin-top: 25px;
 }
-footer {
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  padding: 35px clamp(16px, 4vw, 64px);
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  color: var(--muted);
-}
-footer div:nth-child(2) {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-footer .brand {
-  color: var(--ink);
-}
 @media (max-width: 1100px) {
   .nav {
     display: none;

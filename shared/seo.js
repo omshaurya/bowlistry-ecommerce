@@ -72,7 +72,7 @@ export const PAGES = {
 };
 // Pages that exist but must stay out of search results.
 const PRIVATE = new Set(
-  "search cart checkout wishlist order account admin login register forgot reset verify forgot-password gift-cards".split(
+  "search cart checkout wishlist order account admin login register forgot reset verify forgot-password".split(
     " ",
   ),
 );

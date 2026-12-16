@@ -1,10 +1,29 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Snowflake } from "lucide-react";
+import { MousePointer2, Snowflake, WandSparkles } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useShop } from "./store";
+// Santa sleigh cursor or the normal pointer. Only shown where there is a mouse.
+export function CursorToggle() {
+  const [santa, set] = useState(localStorage.cursor !== "normal");
+  return (
+    <button
+      className="cursor-toggle"
+      aria-label="Santa cursor"
+      aria-pressed={santa}
+      title={santa ? "Switch to the normal cursor" : "Switch to the Santa cursor"}
+      onClick={() => {
+        localStorage.cursor = santa ? "normal" : "santa";
+        set(!santa);
+        window.dispatchEvent(new Event("cursor"));
+      }}
+    >
+      {santa ? <WandSparkles /> : <MousePointer2 />}
+    </button>
+  );
+}
 export function FestiveToggle() {
   const [on, set] = useState(localStorage.festive !== "off");
   return (
@@ -299,7 +318,8 @@ export function Effects() {
     [snow, setSnow] = useState(false),
     [toast, say] = useState("");
   const wish = useShop((s) => s.wishlist),
-    prev = useRef(wish);
+    prev = useRef(wish),
+    cursorToast = useRef();
   useEffect(() => {
     if (prev.current !== wish) {
       say(
@@ -314,10 +334,20 @@ export function Effects() {
   }, [wish]);
   useEffect(() => {
     const mq = matchMedia("(pointer:fine) and (hover:hover)");
+    // The snowflake controls the snow and the cursor button controls the sleigh, separately.
     function sync() {
-      const on = localStorage.festive !== "off" && !reduced;
-      setSnow(on);
-      set(on && mq.matches);
+      setSnow(localStorage.festive !== "off" && !reduced);
+      set(localStorage.cursor !== "normal" && !reduced && mq.matches);
+    }
+    function cursorChanged() {
+      sync();
+      say(
+        localStorage.cursor === "normal"
+          ? "Normal cursor on"
+          : "Santa cursor on",
+      );
+      clearTimeout(cursorToast.current);
+      cursorToast.current = setTimeout(() => say(""), 1800);
     }
     function scroll() {
       document.documentElement.classList.toggle("compact", scrollY > 60);
@@ -325,6 +355,7 @@ export function Effects() {
     sync();
     mq.addEventListener("change", sync);
     window.addEventListener("festive", sync);
+    window.addEventListener("cursor", cursorChanged);
     window.addEventListener("scroll", scroll);
     const lenis =
       !reduced && mq.matches
@@ -333,7 +364,9 @@ export function Effects() {
     return () => {
       mq.removeEventListener("change", sync);
       window.removeEventListener("festive", sync);
+      window.removeEventListener("cursor", cursorChanged);
       window.removeEventListener("scroll", scroll);
+      clearTimeout(cursorToast.current);
       lenis?.destroy();
     };
   }, [reduced]);

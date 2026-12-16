@@ -23,7 +23,7 @@ const pages = {
     "Store terms",
     "Check the item, quantity, address and final amount before placing an order. Prices are displayed in Indian rupees. Stock and discounts are checked again at checkout.",
     "Test orders are simulations. No payment is collected or delivery arranged. Catalogue imagery is illustrative.",
-    "Use an account you control. Keep login and verification codes private. Coupons are subject to expiry, minimum spend and a discount cap. Gift card previews have no monetary value. Stock is held temporarily while payment is pending.",
+    "Use an account you control. Keep login and verification codes private. Coupons are subject to expiry, minimum spend and a discount cap. Stock is held temporarily while payment is pending.",
   ],
   faq: ["Frequently asked questions"],
   contact: [
@@ -88,12 +88,8 @@ export default function Info() {
             "Guest favourites stay in this browser. Signed-in favourites are saved to your account.",
           ],
           [
-            "Can I send a gift card?",
-            "You can print a personalised preview. It has no balance and cannot be redeemed.",
-          ],
-          [
             "How do I turn off the bells?",
-            "Press the speaker again. The snowflake controls the cursor and snow separately.",
+            "Press the speaker button. The cursor button beside it switches between the Santa cursor and a normal cursor, and the snowflake turns the snow on or off.",
           ],
           [
             "Where is my order?",

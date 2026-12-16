@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { api, money } from "./api";
-import { useLoad, Button, Feedback } from "./shared";
+import { api } from "./api";
+import { useLoad, Feedback } from "./shared";
 function Offers({ Card }) {
   const { data, error, loading } = useLoad(async () => {
     const first = await api("/products");
@@ -39,68 +39,6 @@ function Offers({ Card }) {
     </>
   );
 }
-function Gift() {
-  const [recipient, name] = useState(""),
-    [amount, choose] = useState(500),
-    [note, write] = useState(""),
-    [status, set] = useState("");
-  return (
-    <>
-      <p>
-        Design a keepsake for someone special. This demo card has no cash value
-        and cannot be redeemed or emailed.
-      </p>
-      <div className="account-grid">
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            window.print();
-            set("Choose Save as PDF in your print options to keep the card.");
-          }}
-        >
-          <label>
-            For
-            <input
-              required
-              pattern=".*\S.*"
-              value={recipient}
-              maxLength={45}
-              onChange={(e) => name(e.target.value)}
-            />
-          </label>
-          <label>
-            Gift amount
-            <select value={amount} onChange={(e) => choose(+e.target.value)}>
-              {[500, 1000, 2000].map((n) => (
-                <option key={n} value={n}>
-                  {money(n)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Your message
-            <textarea
-              value={note}
-              maxLength={180}
-              onChange={(e) => write(e.target.value)}
-            />
-          </label>
-          <Button>Print demo card</Button>
-          <p role="status">{status}</p>
-        </form>
-        <article className="panel keepsake">
-          <small>BOWLISTRY · DEMO</small>
-          <h2>For {recipient.trim() || "someone special"}</h2>
-          <p>{note || "A little everyday joy, just for you."}</p>
-          <strong>{money(amount)}</strong>
-          <p>Preview only · No cash value</p>
-        </article>
-      </div>
-    </>
-  );
-}
 const stories = [
   [
     "A weekend in one bag",
@@ -126,7 +64,6 @@ export default function Explore({ Card }) {
   const title = {
     "/journal": "Bowlistry journal",
     "/offers": "Offers",
-    "/gift-cards": "Gift cards",
   }[path];
   return (
     <main className="section">
@@ -149,8 +86,6 @@ export default function Explore({ Card }) {
         </div>
       ) : path === "/offers" ? (
         <Offers Card={Card} />
-      ) : path === "/gift-cards" ? (
-        <Gift />
       ) : (
         <div className="stories">
           {stories.map(([title, slug, body, c]) => (

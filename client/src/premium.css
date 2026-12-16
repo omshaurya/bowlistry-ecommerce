@@ -104,10 +104,6 @@ footer a:after,
 :is(footer a, .textlink, .nav a):hover:after {
   transform: scaleX(1);
 }
-footer div:nth-child(2) {
-  max-width: 620px;
-  gap: 2px 21px;
-}
 .hero {
   background:
     radial-gradient(circle at 5% 95%, #f7deb8, transparent 40%), #fdf1de;

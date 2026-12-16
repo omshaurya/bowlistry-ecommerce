@@ -240,6 +240,3 @@ export const Inquiry = mongoose.model(
   "Inquiry",
   new Schema({ email: String, message: String }, { timestamps: true }),
 );
-
-// Simulations never enter fulfilment, sales, stock or payment queries.
-export const DemoOrder = mongoose.model("DemoOrder", order.clone());

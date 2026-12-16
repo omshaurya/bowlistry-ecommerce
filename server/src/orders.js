@@ -6,7 +6,6 @@ import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import { env } from "./config.js";
 import {
-  DemoOrder,
   User,
   Product,
   Coupon,
@@ -95,56 +94,6 @@ orders.get("/options", (req, res) =>
 );
 orders.post("/", (req, res) =>
   res.status(403).json({ error: "Use the payment checkout" }),
-);
-orders.post(
-  "/demo",
-  requireUser,
-  strict,
-  wrap(async (req, res) => {
-    assert(env.NODE_ENV === "development", 403, "Simulation disabled");
-    const d = parse(checkout, req.body);
-    assert(d.method === "online", 400, "Demo checkout only");
-    const key = { user: req.user._id, idempotencyKey: d.idempotencyKey };
-    const totals = await quote(d);
-    // Validate the address but never retain demo delivery details.
-    const order = await DemoOrder.findOneAndUpdate(
-      key,
-      {
-        $setOnInsert: {
-          ...totals,
-          status: "confirmed",
-          paymentStatus: "Demo only · no charge",
-          tracking: "Demo order · no shipment",
-        },
-      },
-      { upsert: true, returnDocument: "after" },
-    ).select("-idempotencyKey");
-    res.json(order);
-  }),
-);
-orders.get(
-  "/demo/:id",
-  requireUser,
-  wrap(async (req, res) => {
-    const order = await DemoOrder.findOne({
-      _id: parse(id, req.params.id),
-      user: req.user._id,
-    }).select("-idempotencyKey");
-    assert(order, 404, "Demo order not found");
-    res.json(order);
-  }),
-);
-orders.get(
-  "/demos",
-  requireUser,
-  wrap(async (req, res) =>
-    res.json(
-      await DemoOrder.find({ user: req.user._id })
-        .sort({ createdAt: -1 })
-        .limit(100)
-        .select("-idempotencyKey"),
-    ),
-  ),
 );
 orders.get(
   "/",

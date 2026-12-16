@@ -37,6 +37,7 @@ import {
   X,
   ArrowUpRight,
   ArrowRight,
+  ArrowUp,
   Truck,
   ShieldCheck,
   Sparkles,
@@ -70,8 +71,17 @@ import {
   Highlights,
   Count,
 } from "./Collection";
-import { Effects, FestiveToggle } from "./Effects";
+import { CursorToggle, Effects, FestiveToggle } from "./Effects";
 import { Consent, ConsentSettings } from "./Consent";
+// After a deploy, a tab opened on the old version asks for page files that no longer exist.
+// Reload once to pick up the new version instead of showing a broken page.
+window.addEventListener("vite:preloadError", (e) => {
+  const last = Number(sessionStorage.getItem("updateReload") || 0);
+  if (Date.now() - last < 30000) return;
+  e.preventDefault();
+  sessionStorage.setItem("updateReload", String(Date.now()));
+  location.reload();
+});
 const Explore = React.lazy(() => import("./Explore"));
 const Info = React.lazy(() => import("./Info"));
 
@@ -127,7 +137,6 @@ function Header() {
           <Link to="/shop">Shop all</Link>
           <Link to="/offers">Offers</Link>
           <Link to="/journal">Journal</Link>
-          <Link to="/gift-cards">Gift cards</Link>
           {categories.map((c) => (
             <NavLink
               key={c._id}
@@ -155,6 +164,7 @@ function Header() {
           />
         </form>
         <div className="actions">
+          <CursorToggle />
           <Music />
           <FestiveToggle />
           <button aria-label="Toggle colour mode" onClick={toggleDark}>
@@ -1205,16 +1215,6 @@ function AuthPage({ mode = "login", modal = false }) {
     </main>
   );
 }
-function DemoLink() {
-  const id = sessionStorage.getItem("lastDemo");
-  return id ? (
-    <p>
-      <Link className="textlink" to={"/order/" + id}>
-        View latest demo order →
-      </Link>
-    </p>
-  ) : null;
-}
 const orderStatus = {
   creating: ["Processing", "wait"],
   pending: ["Awaiting payment", "wait"],
@@ -1243,7 +1243,6 @@ function OrderRow({ o }) {
       <div>
         <strong>{o.items.map((i) => i.name).join(", ")}</strong>
         <p>
-          {o._id.startsWith("saved-") ? "Demo · " : ""}
           {shortDate(o.createdAt)} · {count} {count === 1 ? "item" : "items"} ·{" "}
           {money(o.total)}
         </p>
@@ -1294,14 +1293,10 @@ function Account() {
     error: orderError,
   } = useLoad(async () => {
     if (!user || (!overview && part !== "orders")) return [];
-    const [orders, demos] = await Promise.all([
-      api("/orders"),
-      api("/orders/demos"),
-    ]);
-    return [
-      ...orders,
-      ...demos.map((o) => ({ ...o, _id: "saved-" + o._id })),
-    ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const orders = await api("/orders");
+    return [...orders].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+    );
   }, [user?.id, part]);
   const nav = useNavigate();
   const act = async (fn) => {
@@ -1334,7 +1329,6 @@ function Account() {
           <Link className="textlink" to="/forgot-password">
             Forgot password?
           </Link>
-          <DemoLink />
         </div>
       </main>
     );
@@ -1694,15 +1688,9 @@ function OrderPage() {
     error,
   } = useLoad(
     () =>
-      id.startsWith("demo-")
-        ? sessionStorage.getItem(id)
-          ? Promise.resolve(JSON.parse(sessionStorage.getItem(id)))
-          : Promise.reject(Error("This demo order is unavailable in this tab."))
-        : account
-          ? id.startsWith("saved-")
-            ? api("/orders/demo/" + id.slice(6))
-            : api("/orders/" + id)
-          : Promise.reject(Error("Sign in to view this order.")),
+      account
+        ? api("/orders/" + id)
+        : Promise.reject(Error("Sign in to view this order.")),
     [id, account?.id],
   );
   return (
@@ -1756,13 +1744,7 @@ function OrderPage() {
                   Track this order →
                 </Link>
               )}
-              {tracking && (
-                <p>
-                  {id.startsWith("demo-") || id.startsWith("saved-")
-                    ? "The simulation ends at confirmation. No parcel will be sent."
-                    : "Check back here for updates from the store."}
-                </p>
-              )}
+              {tracking && <p>Check back here for updates from the store.</p>}
             </>
           )
         )}
@@ -1826,52 +1808,119 @@ function Privacy() {
 }
 function Footer() {
   const categories = React.useContext(Catalog);
+  const reduced = useReducedMotion();
+  const help = [
+    ["/faq", "FAQ"],
+    ["/shipping", "Shipping"],
+    ["/returns", "Returns & refunds"],
+    ["/account/orders", "Track an order"],
+    ["/contact", "Contact us"],
+  ];
+  const company = [
+    ["/about", "About Bowlistry"],
+    ["/journal", "Journal"],
+    ["/terms", "Terms"],
+    ["/privacy", "Privacy & cookies"],
+  ];
   return (
-    <footer>
-      <div>
-        <Link className="brand" to="/">
-          Bowlistry<span>.</span>
+    <footer className="site-footer">
+      <section className="footer-cta" aria-label="Shop Bowlistry">
+        <div>
+          <span className="eyebrow">Bowlistry India</span>
+          <p className="footer-cta-title">
+            Everyday essentials. <em>Extraordinary finds.</em>
+          </p>
+          <p>
+            Free delivery on orders from ₹999, with secure checkout on every
+            order.
+          </p>
+        </div>
+        <Link className="btn" to="/shop">
+          Shop all finds <ArrowRight aria-hidden="true" />
         </Link>
-        <p>Everyday essentials. Extraordinary finds.</p>
-        {SOCIAL.length > 0 && (
-          <nav aria-label="Bowlistry on social media" className="footer-social">
-            {SOCIAL.map((s) => (
-              <a key={s.url} href={s.url} rel="me noopener" target="_blank">
-                {s.name}
-              </a>
+      </section>
+      <div className="footer-main">
+        <div className="footer-brand">
+          <Link className="brand" to="/">
+            <img src="/brand-logo.webp" width="37" height="37" alt="" />
+            Bowlistry<span>.</span>
+          </Link>
+          <p>
+            Health, beauty, lifestyle, accessories, toys & games and tech
+            finds, delivered across India.
+          </p>
+          <ul className="footer-perks">
+            <li>
+              <Truck aria-hidden="true" /> Delivery across India
+            </li>
+            <li>
+              <ShieldCheck aria-hidden="true" /> Secure payments
+            </li>
+            <li>
+              <Heart aria-hidden="true" /> Curated everyday finds
+            </li>
+          </ul>
+          {SOCIAL.length > 0 && (
+            <nav aria-label="Bowlistry on social media" className="footer-social">
+              {SOCIAL.map((s) => (
+                <a key={s.url} href={s.url} rel="me noopener" target="_blank">
+                  {s.name}
+                </a>
+              ))}
+            </nav>
+          )}
+        </div>
+        <nav aria-label="Shop" className="footer-col">
+          <h2>Shop</h2>
+          <Link to="/shop">Shop all</Link>
+          <Link to="/offers">Offers</Link>
+          <Link to="/wishlist">Wishlist</Link>
+          <Link to="/account">My account</Link>
+        </nav>
+        {categories.length > 0 && (
+          <nav aria-label="Collections" className="footer-col">
+            <h2>Collections</h2>
+            {categories.map((c) => (
+              <Link key={c.slug} to={"/category/" + c.slug}>
+                {c.name}
+              </Link>
             ))}
           </nav>
         )}
-      </div>
-      <div>
-        <Link to="/shop">Shop all</Link>
-        <Link to="/offers">Offers</Link>
-        <Link to="/journal">Journal</Link>
-        <Link to="/gift-cards">Gift cards</Link>
-        <Link to="/account">My account</Link>
-        {["about", "contact", "faq", "shipping", "returns", "terms"].map(
-          (x) => (
-            <Link key={x} to={"/" + x}>
-              {x === "faq"
-                ? "FAQ"
-                : x === "returns"
-                  ? "Returns & refunds"
-                  : x[0].toUpperCase() + x.slice(1)}
-            </Link>
-          ),
-        )}
-        <Link to="/privacy">Privacy & cookies</Link>
-      </div>
-      {categories.length > 0 && (
-        <nav aria-label="Collections" className="footer-collections">
-          {categories.map((c) => (
-            <Link key={c.slug} to={"/category/" + c.slug}>
-              {c.name}
+        <nav aria-label="Help" className="footer-col">
+          <h2>Help</h2>
+          {help.map(([to, label]) => (
+            <Link key={to} to={to}>
+              {label}
             </Link>
           ))}
         </nav>
-      )}
-      <small>© {new Date().getFullYear()} Bowlistry</small>
+        <nav aria-label="Bowlistry" className="footer-col">
+          <h2>Bowlistry</h2>
+          {company.map(([to, label]) => (
+            <Link key={to} to={to}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div className="footer-bottom">
+        <small>
+          © {new Date().getFullYear()} Bowlistry · Prices in Indian rupees
+        </small>
+        <button
+          type="button"
+          className="to-top"
+          onClick={() =>
+            window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })
+          }
+        >
+          Back to top <ArrowUp aria-hidden="true" />
+        </button>
+      </div>
+      <div className="footer-wordmark" aria-hidden="true">
+        Bowlistry<span>.</span>
+      </div>
     </footer>
   );
 }
@@ -2010,7 +2059,7 @@ function Layout() {
                       path="/forgot-password"
                       element={<AuthPage mode="forgot" />}
                     />
-                    {["journal", "offers", "gift-cards"].map((x) => (
+                    {["journal", "offers"].map((x) => (
                       <Route
                         key={x}
                         path={"/" + x}

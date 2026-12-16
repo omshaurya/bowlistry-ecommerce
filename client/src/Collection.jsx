@@ -188,7 +188,6 @@ export function Highlights({ Card, items }) {
           .slice(0, 5)}
         Card={Card}
       >
-        {import.meta.env.DEV && <p>Try WELCOME10 on demo orders from ₹499.</p>}
       </Rail>
     </>
   );
