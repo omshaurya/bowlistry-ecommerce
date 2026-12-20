@@ -26,7 +26,11 @@ export function Photo({ p, index = 0, ...props }) {
       alt={
         p.name +
         " — " +
-        (["front", "side", "detail"][index] || "view " + (index + 1))
+        (src?.endsWith("-details.webp")
+          ? "product details"
+          : src?.endsWith("-scene.webp")
+            ? "in use"
+            : ["front", "side", "detail"][index] || "view " + (index + 1))
       }
       onLoad={() => set(url)}
       onError={(e) => {
@@ -172,23 +176,19 @@ export function Highlights({ Card, items }) {
       .catch(() => {});
   }, []);
   if (!data) return null;
+  const offers = items
+    .filter((p) => p.stock && p.price < p.mrp)
+    .sort((a, b) => a.price / a.mrp - b.price / b.mrp)
+    .slice(0, 5);
   return (
     <>
       <Rail title="New arrivals" items={data.newest} Card={Card} />
-      <Rail title="Bestsellers" items={data.popular} Card={Card}>
-        {!data.popular.length && (
-          <p>Our first rankings will appear after orders are delivered.</p>
-        )}
-      </Rail>
-      <Rail
-        title="Special offers"
-        items={[...items]
-          .filter((p) => p.price < p.mrp)
-          .sort((a, b) => a.price / a.mrp - b.price / b.mrp)
-          .slice(0, 5)}
-        Card={Card}
-      >
-      </Rail>
+      {data.popular.length > 0 && (
+        <Rail title="Bestsellers" items={data.popular} Card={Card} />
+      )}
+      {offers.length > 0 && (
+        <Rail title="Special offers" items={offers} Card={Card} />
+      )}
     </>
   );
 }
@@ -200,10 +200,11 @@ export function Count({ value }) {
     const a = animate(0, value, {
       duration: 0.7,
       onUpdate: (n) => {
-        if (ref.current) ref.current.textContent = Math.round(n);
+        if (ref.current)
+          ref.current.textContent = Math.round(n).toLocaleString("en-IN");
       },
     });
     return () => a.stop();
   }, [value, reduced]);
-  return <b ref={ref}>{value}</b>;
+  return <b ref={ref}>{value.toLocaleString("en-IN")}</b>;
 }

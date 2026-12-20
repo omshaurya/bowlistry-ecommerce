@@ -463,6 +463,26 @@ html:has(dialog.bagLogin[open]) {
   border-radius: 50%;
   object-fit: cover;
 }
+.category-grid .cat {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nav.open a {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.product-body .eyebrow {
+  overflow-wrap: anywhere;
+}
+.pagination select {
+  width: auto;
+  min-height: 44px;
+}
+@media (max-width: 410px) {
+  .pagination .btn, .pagination select {
+    padding-inline: 10px;
+  }
+}
 .account-grid .panel input:not([type="checkbox"]),
 .account-grid .panel select {
   max-width: 100%;

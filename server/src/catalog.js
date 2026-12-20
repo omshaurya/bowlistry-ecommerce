@@ -5,6 +5,49 @@ import { requireUser, verified } from "./security.js";
 import { parse, id, str } from "./validate.js";
 import { assert, wrap, shopView } from "./core.js";
 export const catalog = express.Router();
+// Fetch one page of eligible offers instead of downloading the whole catalogue.
+catalog.get(
+  "/offers",
+  wrap(async (req, res) => {
+    const page = parse(
+      z.coerce.number().int().min(1).max(1000).default(1),
+      req.query.page,
+    );
+    const [result] = await Product.aggregate([
+      {
+        $match: {
+          ...(await published()),
+          mrp: { $gt: 0 },
+          $expr: {
+            $and: [
+              { $lt: ["$price", "$mrp"] },
+              { $gt: ["$stock", { $ifNull: ["$held", 0] }] },
+            ],
+          },
+        },
+      },
+      {
+        $facet: {
+          total: [{ $count: "count" }],
+          items: [
+            { $set: { ratio: { $divide: ["$price", "$mrp"] } } },
+            { $sort: { ratio: 1, _id: 1 } },
+            { $skip: (page - 1) * 24 },
+            { $limit: 24 },
+            { $unset: ["ratio", "rating", "reviewCount"] },
+          ],
+        },
+      },
+    ]);
+    const count = result.total[0]?.count ?? 0;
+    res.json({
+      items: result.items.map(shopView),
+      count,
+      page,
+      pages: Math.ceil(count / 24),
+    });
+  }),
+);
 catalog.get(
   "/categories",
   wrap(async (req, res) =>

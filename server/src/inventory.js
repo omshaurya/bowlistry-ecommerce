@@ -180,7 +180,7 @@ inventory.post(
         .object({
           scope: z.enum(["products", "categories", "category"]),
           category: str(60).optional(),
-          ids: z.array(id).min(1).max(2000),
+          ids: z.array(id).min(1).max(6000),
         })
         .strict(),
       req.body,

@@ -91,5 +91,6 @@ export const money = (n) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
+    minimumFractionDigits: n % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(n / 100);

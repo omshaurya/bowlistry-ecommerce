@@ -1,20 +1,14 @@
 import React from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { api } from "./api";
 import { useLoad, Feedback } from "./shared";
 function Offers({ Card }) {
-  const { data, error, loading } = useLoad(async () => {
-    const first = await api("/products");
-    const rest = await Promise.all(
-      Array.from({ length: first.pages - 1 }, (_, i) =>
-        api("/products?page=" + (i + 2)),
-      ),
-    );
-    return [first, ...rest]
-      .flatMap((r) => r.items)
-      .filter((p) => p.stock && p.mrp > p.price)
-      .sort((a, b) => a.price / a.mrp - b.price / b.mrp);
-  }, []);
+  const [params] = useSearchParams();
+  const page = params.get("page") || "1";
+  const { data, error, loading } = useLoad(
+    () => api("/products/offers?page=" + encodeURIComponent(page)),
+    [page],
+  );
   return (
     <>
       <p>
@@ -25,9 +19,9 @@ function Offers({ Card }) {
         <p role="status">Checking prices…</p>
       ) : error ? (
         <Feedback error={error} />
-      ) : data.length ? (
+      ) : data.items.length ? (
         <div className="products">
-          {data.map((p) => (
+          {data.items.map((p) => (
             <Card key={p._id} p={p} />
           ))}
         </div>
@@ -35,6 +29,19 @@ function Offers({ Card }) {
         <p>
           No discounts today. <Link to="/shop">Shop all finds</Link>
         </p>
+      )}
+      {data?.pages > 1 && (
+        <nav className="pagination" aria-label="Offer pages">
+          {data.page > 1 && (
+            <Link to={"?page=" + (data.page - 1)}>Previous</Link>
+          )}
+          <span>
+            Page {data.page} of {data.pages}
+          </span>
+          {data.page < data.pages && (
+            <Link to={"?page=" + (data.page + 1)}>Next</Link>
+          )}
+        </nav>
       )}
     </>
   );
@@ -45,21 +52,24 @@ const stories = [
     "travel-packing-cubes",
     "Put tomorrow’s outfit in a small packing cube. Roll the remaining clothes into a second one and keep a folded tote handy for the return trip. You can unpack the first night without opening every zip.",
     "Accessories",
+    "Travel",
   ],
   [
     "A desk you can clear in a minute",
     "foldable-phone-stand",
     "Start with a phone stand beside the monitor. Route the charging cable to that spot, then put spare adapters in one pouch. At the end of the day, fold the stand and slip it into the pouch too.",
     "Tech",
+    "Mobile Holders & Stands",
   ],
   [
     "Make a rainy afternoon a game",
     "magnetic-building-tiles",
     "Pick a shape and build it together. Take turns changing just one tile, then guess what the new creation could be. Check the age guidance on the box before playing.",
     "Toys & Games",
+    "Toys",
   ],
 ];
-export default function Explore({ Card }) {
+export default function Explore({ Card, categories = [] }) {
   const path = useLocation().pathname;
   const title = {
     "/journal": "Bowlistry journal",
@@ -88,25 +98,30 @@ export default function Explore({ Card }) {
         <Offers Card={Card} />
       ) : (
         <div className="stories">
-          {stories.map(([title, slug, body, c]) => (
-            <article key={slug} className="panel">
-              <img
-                loading="lazy"
-                width="1200"
-                height="1200"
-                src={"/products/" + slug + "/front.webp"}
-                alt={slug.replaceAll("-", " ")}
-              />
-              <h2>{title}</h2>
-              <p>{body}</p>
-              <Link
-                className="textlink"
-                to={"/category/" + encodeURIComponent(c)}
-              >
-                Explore {c} →
-              </Link>
-            </article>
-          ))}
+          {stories.map(([title, slug, body, c, fallback]) => {
+            const category =
+              categories.find((item) => item.name === c) ??
+              categories.find((item) => item.name === fallback);
+            return (
+              <article key={slug} className="panel">
+                <img
+                  loading="lazy"
+                  width="1200"
+                  height="1200"
+                  src={"/products/" + slug + "/front.webp"}
+                  alt={slug.replaceAll("-", " ")}
+                />
+                <h2>{title}</h2>
+                <p>{body}</p>
+                <Link
+                  className="textlink"
+                  to={category ? "/category/" + category.slug : "/shop"}
+                >
+                  Explore {category?.name ?? "all finds"} →
+                </Link>
+              </article>
+            );
+          })}
         </div>
       )}
     </main>

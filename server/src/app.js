@@ -132,6 +132,8 @@ app.post(
   express.raw({ type: "application/json", limit: "256kb" }),
   webhook,
 );
+// A complete ordering of 4,277 product IDs takes about 116 KB.
+app.post("/api/admin/positions", express.json({ limit: "180kb" }));
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: false, limit: "20kb" }));
 app.use(cookieParser());

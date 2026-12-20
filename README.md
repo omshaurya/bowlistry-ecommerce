@@ -4,6 +4,14 @@ React and Vite storefront with an Express API and MongoDB. The server owns price
 
 ## Local setup
 
+### December 2026 catalogue preview
+
+With dependencies installed and local MongoDB running on port 27027, run `npm run catalog:preview` and open [the local shop](http://127.0.0.1:4179/shop). This builds the storefront and loads the catalogue into the dedicated local database `bowlistry_catalog_dec26`. It ignores the configured remote database. Re-running refreshes the listings by slug and preserves local stock counts. The regular seed command still manages the original demo data separately.
+
+The supplier catalogue supplies prices and photos but no verified stock or comparison prices. New listings start at zero stock. The selling price is the lowest whole-rupee amount ending in 99 at least ₹2,000 above cost. Keep `server/data/december-2026/products.json` outside the public client because it contains supplier costs in paise. The eight featured listings use new AI studio and lifestyle images. Other galleries show the supplier photo and a details card.
+
+### Original demo
+
 1. Use Node 22+ and run `npm ci`. Start a MongoDB replica set with transaction support. On this configured Mac the local replica set uses port 27027.
 2. For a fresh installation copy .env.example to .env. Preserve an existing .env. Set MONGO_URI, ADMIN_USERNAME (3–64 characters), ADMIN_EMAIL and ADMIN_PASSWORD (at least 14 characters, maximum 72 UTF-8 bytes). Generate JWT_SECRET with `openssl rand -hex 48` and DATA_ENCRYPTION_KEY with `openssl rand -hex 32`. Keep the encryption key stable and backed up privately.
 3. Run `npm run seed` to initialise the catalogue and admin. Seeding preserves existing passwords. Run `npm run dev` and open [Bowlistry](http://localhost:5173). The API uses port 4000.

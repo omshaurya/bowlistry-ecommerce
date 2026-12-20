@@ -280,18 +280,23 @@ function Card({ p }) {
         </Link>
         <div className="price">
           <strong>{money(p.price)}</strong>
-          <del>{money(p.mrp)}</del>
+          {p.mrp > p.price && <del>{money(p.mrp)}</del>}
         </div>
-        <Button
-          className="mini"
-          disabled={!p.stock}
-          onClick={(e) => {
-            requestAdd(p, 1, e, fly);
-          }}
-        >
-          {p.stock ? "Add to bag" : "Out of stock"}
-          <Plus size={16} />
-        </Button>
+        {p.stock ? (
+          <Button
+            className="mini"
+            onClick={(e) => {
+              requestAdd(p, 1, e, fly);
+            }}
+          >
+            Add to bag
+            <Plus size={16} />
+          </Button>
+        ) : (
+          <Link className="btn mini" to={"/product/" + p.slug}>
+            View details <ArrowUpRight size={16} />
+          </Link>
+        )}
         <Feedback error={err} />
       </div>
     </article>
@@ -299,6 +304,7 @@ function Card({ p }) {
 }
 function Home() {
   const categories = React.useContext(Catalog);
+  const [allCategories, setAllCategories] = useState(false);
   const { data, loading, error } = useLoad(
     () => api("/products?sort=featured"),
     [],
@@ -376,19 +382,29 @@ function Home() {
           <Heart /> Curated everyday finds
         </span>
       </section>
-      <section className="section reveal">
+      <section className="section reveal" id="collections">
         <div className="section-title">
           <div>
             <span className="eyebrow">Find your favourites</span>
             <h2>Shop by category</h2>
           </div>
+          {categories.length > 6 && (
+            <button
+              className="textlink"
+              aria-expanded={allCategories}
+              aria-controls="category-grid"
+              onClick={() => setAllCategories(!allCategories)}
+            >
+              {allCategories ? "Show fewer" : "View all " + categories.length}
+            </button>
+          )}
         </div>
-        <div className="category-grid">
-          {categories.map((c, i) => (
+        <div className="category-grid" id="category-grid">
+          {(allCategories ? categories : categories.slice(0, 6)).map((c, i) => (
             <Link
               to={"/category/" + encodeURIComponent(c.slug)}
               key={c._id}
-              className={"cat cat" + i}
+              className={"cat cat" + (i % 6)}
             >
               <img width="64" height="64" loading="lazy" src={c.image} alt="" />
               <strong>{c.name}</strong>
@@ -552,6 +568,11 @@ function Shop({ onlyWish = false }) {
                 <option value="50000">Under ₹500</option>
                 <option value="100000">Under ₹1,000</option>
                 <option value="200000">Under ₹2,000</option>
+                <option value="210000">Up to ₹2,100</option>
+                <option value="220000">Up to ₹2,200</option>
+                <option value="250000">Up to ₹2,500</option>
+                <option value="300000">Up to ₹3,000</option>
+                <option value="500000">Up to ₹5,000</option>
               </select>
             </form>
           </FilterPanel>
@@ -588,9 +609,21 @@ function Shop({ onlyWish = false }) {
             >
               Previous
             </Button>
-            <span>
-              Page {filter.page ?? 1} of {Math.max(1, data?.pages ?? 1)}
-            </span>
+            {data?.pages > 1 ? (
+              <select
+                aria-label="Go to page"
+                value={data.page}
+                onChange={(e) => setParams({ ...filter, page: e.target.value })}
+              >
+                {Array.from({ length: data.pages }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i + 1} of {data.pages}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span>Page {filter.page ?? 1} of 1</span>
+            )}
             <Button
               disabled={Number(filter.page ?? 1) >= (data?.pages ?? 1)}
               onClick={() =>
@@ -646,31 +679,55 @@ function Detail() {
           <h1>{p.name}</h1>
           <div className="price big">
             <strong>{money(p.price)}</strong>
-            <del>{money(p.mrp)}</del>
-            <span>{Math.round((1 - p.price / p.mrp) * 100)}% off</span>
+            {p.mrp > p.price && (
+              <>
+                <del>{money(p.mrp)}</del>
+                <span>{Math.round((1 - p.price / p.mrp) * 100)}% off</span>
+              </>
+            )}
           </div>
           <p>{p.description}</p>
           <p className={p.stock ? "notice" : "alert"}>
             {p.stock ? "In stock" : "Out of stock"}
           </p>
-          <Purchase p={p} fly={fly} />
-          <h2>Material & durability</h2>
-          <dl>
-            <dt>Material</dt>
-            <dd>{p.material}</dd>
-            <dt>Warranty</dt>
-            <dd>{p.warranty}</dd>
-            <dt>Expected lifespan</dt>
-            <dd>{p.lifespan}</dd>
-          </dl>
-          <ul>
-            {p.durability.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
+          {p.stock > 0 && <Purchase p={p} fly={fly} />}
+          {(p.material ||
+            p.warranty ||
+            p.lifespan ||
+            p.durability?.length > 0) && (
+            <>
+              <h2>Material & durability</h2>
+              <dl>
+                {p.material && (
+                  <>
+                    <dt>Material</dt>
+                    <dd>{p.material}</dd>
+                  </>
+                )}
+                {p.warranty && (
+                  <>
+                    <dt>Warranty</dt>
+                    <dd>{p.warranty}</dd>
+                  </>
+                )}
+                {p.lifespan && (
+                  <>
+                    <dt>Expected lifespan</dt>
+                    <dd>{p.lifespan}</dd>
+                  </>
+                )}
+              </dl>
+              <ul>
+                {p.durability?.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </>
+          )}
           <p className="muted">
-            Refer to the listed specifications and supplier warranty. Catalogue
-            images are illustrative.
+            {p.images[0]?.endsWith("-studio.webp")
+              ? "AI-generated product images. Colours and details may vary."
+              : "Catalogue images are illustrative."}
           </p>
         </div>
       </div>
@@ -1262,7 +1319,9 @@ function AddressCard({ a, remove }) {
       <div>
         <strong>{a.name}</strong>
         <p>
-          {[a.line1, a.line2, a.area, a.city, a.state].filter(Boolean).join(", ")}
+          {[a.line1, a.line2, a.area, a.city, a.state]
+            .filter(Boolean)
+            .join(", ")}
           {a.pin ? " – " + a.pin : ""}
         </p>
         {a.phone && <p className="muted">{a.phone}</p>}
@@ -1849,8 +1908,8 @@ function Footer() {
             Bowlistry<span>.</span>
           </Link>
           <p>
-            Health, beauty, lifestyle, accessories, toys & games and tech
-            finds, delivered across India.
+            Health, beauty, lifestyle, accessories, toys & games and tech finds,
+            delivered across India.
           </p>
           <ul className="footer-perks">
             <li>
@@ -1864,7 +1923,10 @@ function Footer() {
             </li>
           </ul>
           {SOCIAL.length > 0 && (
-            <nav aria-label="Bowlistry on social media" className="footer-social">
+            <nav
+              aria-label="Bowlistry on social media"
+              className="footer-social"
+            >
               {SOCIAL.map((s) => (
                 <a key={s.url} href={s.url} rel="me noopener" target="_blank">
                   {s.name}
@@ -1883,11 +1945,12 @@ function Footer() {
         {categories.length > 0 && (
           <nav aria-label="Collections" className="footer-col">
             <h2>Collections</h2>
-            {categories.map((c) => (
+            {categories.slice(0, 6).map((c) => (
               <Link key={c.slug} to={"/category/" + c.slug}>
                 {c.name}
               </Link>
             ))}
+            {categories.length > 6 && <Link to="/shop">All categories</Link>}
           </nav>
         )}
         <nav aria-label="Help" className="footer-col">
@@ -2066,7 +2129,9 @@ function Layout() {
                       <Route
                         key={x}
                         path={"/" + x}
-                        element={<Explore Card={Card} />}
+                        element={
+                          <Explore Card={Card} categories={categories} />
+                        }
                       />
                     ))}
                     {["login", "register", "forgot", "reset", "verify"].map(
