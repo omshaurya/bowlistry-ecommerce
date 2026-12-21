@@ -2,7 +2,27 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import test from "node:test";
 import groups from "../data/december-2026/products.json" with { type: "json" };
-import { decemberCatalog, retailPaise } from "../src/december-catalog.js";
+import {
+  decemberCatalog,
+  pairedPhotos,
+  retailPaise,
+} from "../src/december-catalog.js";
+
+test("only complete studio and scene pairs replace the supplier gallery", () => {
+  const files = [
+    "0048-studio.webp",
+    "0048-scene.webp",
+    "5358a-studio.webp",
+    "6151-scene.webp",
+    "6151.webp",
+    "6151-details.webp",
+  ];
+  assert.deepEqual([...pairedPhotos(files)], ["0048"]);
+  assert.deepEqual(
+    [...pairedPhotos([...files, "5358a-scene.webp"])],
+    ["0048", "5358a"],
+  );
+});
 
 test("catalogue markup rounds up to 99 including exact boundaries and paise", () => {
   assert.equal(retailPaise(13400), 219900);
@@ -13,7 +33,7 @@ test("catalogue markup rounds up to 99 including exact boundaries and paise", ()
   assert.throws(() => retailPaise(undefined));
 });
 
-test("December catalogue has one product per code and two local images per listing", () => {
+test("December galleries show an AI pair or the supplier photo alone, without text cards", () => {
   const { products, categories } = decemberCatalog(18);
   const items = groups.flatMap((group) => group.items);
   const assets = new Set(
@@ -21,6 +41,7 @@ test("December catalogue has one product per code and two local images per listi
       new URL("../../client/public/products/dec26/", import.meta.url),
     ),
   );
+  assert(![...assets].some((file) => file.endsWith("-details.webp")));
   assert.equal(new Set(categories.map((c) => c.slug)).size, 57);
   assert.equal(new Set(items.map((p) => p.sku)).size, 4277);
   assert.equal(new Set(products.map((p) => p.slug)).size, 4277);
@@ -35,12 +56,20 @@ test("December catalogue has one product per code and two local images per listi
     assert.equal(p.mrp, p.price);
     assert.equal(p.stock, 0);
     assert(!("paise" in p));
-    assert.equal(p.images.length, 2);
+    const path = "/products/dec26/" + sku;
+    const hasPair =
+      assets.has(sku + "-studio.webp") && assets.has(sku + "-scene.webp");
+    assert.deepEqual(
+      p.images,
+      hasPair
+        ? [path + "-studio.webp", path + "-scene.webp"]
+        : [path + ".webp"],
+    );
     for (const image of p.images) {
       assert(assets.has(image.split("/").pop()), image);
       gallery.add(image);
     }
   }
-  assert.equal(gallery.size, 8554);
+  assert.equal(gallery.size, products.length + pairedPhotos(assets).size);
   for (const category of categories) assert(gallery.has(category.image));
 });

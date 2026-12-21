@@ -26,11 +26,9 @@ export function Photo({ p, index = 0, ...props }) {
       alt={
         p.name +
         " — " +
-        (src?.endsWith("-details.webp")
-          ? "product details"
-          : src?.endsWith("-scene.webp")
-            ? "in use"
-            : ["front", "side", "detail"][index] || "view " + (index + 1))
+        (src?.endsWith("-scene.webp")
+          ? "in use"
+          : ["front", "side", "detail"][index] || "view " + (index + 1))
       }
       onLoad={() => set(url)}
       onError={(e) => {
@@ -62,13 +60,15 @@ export function Gallery({ p }) {
       >
         <Photo p={p} index={index} className="detail-image" />
       </div>
-      <div className="thumbs">
-        {p.images.map((src, i) => (
-          <button key={src} aria-pressed={i === index} onClick={() => set(i)}>
-            <Photo p={p} index={i} />
-          </button>
-        ))}
-      </div>
+      {p.images.length > 1 && (
+        <div className="thumbs">
+          {p.images.map((src, i) => (
+            <button key={src} aria-pressed={i === index} onClick={() => set(i)}>
+              <Photo p={p} index={i} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

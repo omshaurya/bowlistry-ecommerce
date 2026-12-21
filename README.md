@@ -8,9 +8,25 @@ React and Vite storefront with an Express API and MongoDB. The server owns price
 
 With dependencies installed and local MongoDB running on port 27027, run `npm run catalog:preview` and open [the local shop](http://127.0.0.1:4179/shop). This builds the storefront and loads the catalogue into the dedicated local database `bowlistry_catalog_dec26`. It ignores the configured remote database. Re-running refreshes the listings by slug and preserves local stock counts. The regular seed command still manages the original demo data separately.
 
-The supplier catalogue supplies prices and photos but no verified stock or comparison prices. New listings start at zero stock. The selling price is the lowest whole-rupee amount ending in 99 at least ₹2,000 above cost. Keep `server/data/december-2026/products.json` outside the public client because it contains supplier costs in paise. The eight featured listings use new AI studio and lifestyle images. Other galleries show the supplier photo and a details card.
+The supplier catalogue supplies prices and photos but no verified stock or comparison prices. New listings start at zero stock. The selling price is the lowest whole-rupee amount ending in 99 at least ₹2,000 above cost. Keep `server/data/december-2026/products.json` outside the public client because it contains supplier costs in paise.
 
-### Original demo
+The preview selects AI photos when both `<sku>-studio.webp` and `<sku>-scene.webp` are present under `client/public/products/dec26/`. Until the complete pair is ready, the gallery shows the supplier photo alone. The generated text cards are excluded. Gallery changes preserve the eight featured products and the shop order.
+
+### Cloudflare R2 catalogue images
+
+Create a Cloudflare account and enable R2 Standard storage. Create a bucket named `bowlistry-images`. Connect an image subdomain you own under the bucket's Settings → Custom Domains. Cloudflare's `r2.dev` URL is intended for development, so use a custom domain for the production shop.
+
+Create an R2 API token with Object Read & Write access scoped to this bucket. Add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and `R2_PUBLIC_URL` to your local `.env`. The public URL is the domain origin, such as `https://images.example.com`. Keep the key and secret out of Git and chat messages.
+
+Run `npm run images:check` to count the active gallery files without connecting to R2. Run `npm run images:upload` after configuring the account. The uploader checks file hashes so reruns skip unchanged objects and upload revised photos. It uploads only images currently used by the catalogue. Text cards and superseded supplier photos are excluded. It never deletes bucket objects.
+
+After upload and public delivery verification, the script writes `server/data/december-2026/photos.json` and updates the image route in `vercel.json`. Commit both with the code before deploying. The placeholder `__R2_PUBLIC_HOST__` must be replaced by a successful upload before production deployment. Existing admin image uploads retain their current implementation.
+
+The image directory is ignored but older images are still tracked by Git. After verifying R2 delivery, remove the directory from Git tracking with `git rm -r --cached client/public/products/dec26`, then commit. This preserves the local files. It does not remove image blobs from previous commits.
+
+Cloudflare setup reference: [Public R2 buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
+
+### Original demo setup
 
 1. Use Node 22+ and run `npm ci`. Start a MongoDB replica set with transaction support. On this configured Mac the local replica set uses port 27027.
 2. For a fresh installation copy .env.example to .env. Preserve an existing .env. Set MONGO_URI, ADMIN_USERNAME (3–64 characters), ADMIN_EMAIL and ADMIN_PASSWORD (at least 14 characters, maximum 72 UTF-8 bytes). Generate JWT_SECRET with `openssl rand -hex 48` and DATA_ENCRYPTION_KEY with `openssl rand -hex 32`. Keep the encryption key stable and backed up privately.

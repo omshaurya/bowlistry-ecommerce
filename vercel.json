@@ -6,6 +6,10 @@
   "outputDirectory": "client/dist",
   "rewrites": [
     {
+      "source": "/products/dec26/:file",
+      "destination": "https://__R2_PUBLIC_HOST__/products/dec26/:file"
+    },
+    {
       "source": "/api/:vercelPath*",
       "destination": "/api"
     },
@@ -94,7 +98,7 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "client/dist/app.html"
+      "includeFiles": "{client/dist/app.html,server/data/december-2026/photos.json}"
     }
   }
 }

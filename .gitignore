@@ -10,3 +10,18 @@ coverage/
 *.p8
 
 .local/
+
+# Bulk catalogue photos use Cloudflare R2 (npm run images:upload)
+client/public/products/dec26/
+
+# Ignore image assets
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.heic
+
+# Or ignore an entire assets/images folder instead:
+# images/
+# assets/img/

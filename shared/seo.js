@@ -100,6 +100,7 @@ export const organizationLd = (origin) => ({
   "@type": "OnlineStore",
   "@id": origin + "/#organization",
   name: SITE,
+  alternateName: ["Bowlistry Store", "bowlistry.com"],
   url: origin + "/",
   logo: origin + "/brand-logo.png",
   image: origin + "/og-image.jpg",
@@ -255,6 +256,12 @@ export function headTags(meta, origin) {
     ["meta", { property: "og:description", content: meta.description }],
     url && ["meta", { property: "og:url", content: url }],
     ["meta", { property: "og:image", content: image }],
+    ["meta", { property: "og:image:secure_url", content: image }],
+    // Size and type for the default 1200x630 JPEG let WhatsApp, LinkedIn and Facebook draw
+    // the large preview on the first share instead of waiting for a second fetch.
+    image === abs(origin, DEFAULT_IMAGE) && ["meta", { property: "og:image:type", content: "image/jpeg" }],
+    image === abs(origin, DEFAULT_IMAGE) && ["meta", { property: "og:image:width", content: "1200" }],
+    image === abs(origin, DEFAULT_IMAGE) && ["meta", { property: "og:image:height", content: "630" }],
     ["meta", { property: "og:image:alt", content: meta.imageAlt || SITE + " — " + TAGLINE }],
     meta.price && ["meta", { property: "product:price:amount", content: meta.price }],
     meta.price && ["meta", { property: "product:price:currency", content: "INR" }],
@@ -262,6 +269,7 @@ export function headTags(meta, origin) {
     ["meta", { name: "twitter:title", content: meta.title }],
     ["meta", { name: "twitter:description", content: meta.description }],
     ["meta", { name: "twitter:image", content: image }],
+    ["meta", { name: "twitter:image:alt", content: meta.imageAlt || SITE + " — " + TAGLINE }],
   ];
   return tags.filter(Boolean);
 }

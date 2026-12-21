@@ -1,1 +1,31 @@
-{"name":"bowlistry","version":"1.0.0","private":true,"type":"module","workspaces":["client","server"],"scripts":{"dev":"concurrently \"npm run dev -w server\" \"npm run dev -w client\"","build":"npm run build -w client","start":"npm run start -w server","seed":"npm run seed -w server","test":"npm run test -w server","audit":"npm audit --omit=dev","catalog:preview":"npm run build && node server/src/catalog-preview.js"},"dependencies":{"@vercel/functions":"4.0.1"},"devDependencies":{"concurrently":"9.1.2"},"engines":{"node":"22.x"}}
+{
+  "name": "bowlistry",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "seed": "npm run seed -w server",
+    "test": "npm run test -w server",
+    "audit": "npm audit --omit=dev",
+    "catalog:preview": "npm run build && node server/src/catalog-preview.js",
+    "images:upload": "node --env-file-if-exists=.env scripts/upload-dec26.mjs",
+    "images:check": "node scripts/upload-dec26.mjs --dry-run"
+  },
+  "dependencies": {
+    "@vercel/functions": "4.0.1"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "concurrently": "9.1.2"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

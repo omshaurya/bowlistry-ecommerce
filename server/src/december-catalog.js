@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import groups from "../data/december-2026/products.json" with { type: "json" };
 import { productSchema } from "./validate.js";
 
@@ -9,7 +10,7 @@ export function retailPaise(cost) {
   return Math.ceil((cost + 200000 + 100) / 10000) * 10000 - 100;
 }
 
-export const photoSet = new Map([
+const featuredDescriptions = new Map([
   [
     "23628",
     "A seated panda night light with a soft glow, black ears and a smiling face.",
@@ -44,6 +45,41 @@ export const photoSet = new Map([
   ],
 ]);
 
+// Only switch a gallery when both approved files have been installed. Adding
+// photos must not change the homepage selection or a product's sort order.
+export function pairedPhotos(files) {
+  const names = new Set(files);
+  const complete = new Set();
+  for (const file of names) {
+    const sku = file.match(/^([a-z0-9]+)-studio\.webp$/)?.[1];
+    if (sku && names.has(sku + "-scene.webp")) complete.add(sku);
+  }
+  return complete;
+}
+
+// Catalogue photos use Cloudflare R2 in production. Use the local folder
+// when it exists (dev) and the manifest written by scripts/upload-dec26.mjs otherwise.
+function photoFiles() {
+  try {
+    return readdirSync(
+      new URL("../../client/public/products/dec26/", import.meta.url),
+    );
+  } catch {
+    try {
+      return JSON.parse(
+        readFileSync(
+          new URL("../data/december-2026/photos.json", import.meta.url),
+          "utf8",
+        ),
+      );
+    } catch {
+      return [];
+    }
+  }
+}
+
+export const photoSet = pairedPhotos(photoFiles());
+
 const slugify = (s) =>
   s
     .toLowerCase()
@@ -53,7 +89,7 @@ const slugify = (s) =>
 export function decemberCatalog(gstRate) {
   const categories = [],
     products = [];
-  const featured = [...photoSet.keys()];
+  const featured = [...featuredDescriptions.keys()];
   for (const group of groups) {
     const category = group.name;
     const first = products.length;
@@ -64,27 +100,28 @@ export function decemberCatalog(gstRate) {
       const price = retailPaise(paise);
       const path = "/products/dec26/" + sku;
       const photos = photoSet.has(sku);
+      const description = featuredDescriptions.get(sku);
       const code = "Item code " + sku.toUpperCase();
       const product = productSchema.parse({
         slug: slugify(name) + "-" + sku,
         name,
         category,
-        description: photos ? photoSet.get(sku) + " " + code : code,
+        description: description ? description + " " + code : code,
         images: photos
           ? [path + "-studio.webp", path + "-scene.webp"]
-          : [path + ".webp", path + "-details.webp"],
+          : [path + ".webp"],
         price,
         // No comparison price or inventory is supplied in the catalogue.
         mrp: price,
         stock: 0,
         active: true,
         gstRate,
-        featured: photos,
+        featured: featuredDescriptions.has(sku),
       });
       products.push({
         ...product,
         categoryPosition,
-        position: photos
+        position: product.featured
           ? featured.indexOf(sku)
           : featured.length +
             categoryPosition * groups.length +
