@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { api } from "./api";
+import { Contact } from "./Contact";
 const pages = {
   about: [
     "About Bowlistry",
@@ -33,23 +33,7 @@ const pages = {
 };
 export default function Info() {
   const path = useLocation().pathname.slice(1),
-    [title, ...copy] = pages[path],
-    [status, set] = useState("");
-  async function submit(e) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    set("Saving…");
-    try {
-      await api("/contact", {
-        method: "POST",
-        body: Object.fromEntries(new FormData(form)),
-      });
-      form.reset();
-      set("Message saved for the store team.");
-    } catch (e) {
-      set(e.message);
-    }
-  }
+    [title, ...copy] = pages[path];
   return (
     <main className="section policy">
       <span className="eyebrow">Bowlistry</span>
@@ -61,7 +45,7 @@ export default function Info() {
         [
           [
             "Will my card or UPI account be charged?",
-            "Test mode simulates payment. In live mode, payments are processed through Razorpay.",
+            "Online payments by card, UPI, netbanking or wallet are processed through PhonePe. With cash on delivery you pay when your order arrives. In test mode no money is charged.",
           ],
           [
             "How much is shipping?",
@@ -113,22 +97,7 @@ export default function Info() {
             <p>{a}</p>
           </details>
         ))}
-      {path === "contact" && (
-        <form className="panel" onSubmit={submit}>
-          <label>
-            Email
-            <input type="email" name="email" required />
-          </label>
-          <label>
-            Message
-            <textarea name="message" minLength={5} maxLength={2000} required />
-          </label>
-          <button disabled={status === "Saving…"} className="btn">
-            Send message
-          </button>
-          <p role="status">{status}</p>
-        </form>
-      )}
+      {path === "contact" && <Contact />}
       <Link className="textlink" to={path === "contact" ? "/shop" : "/contact"}>
         {path === "contact" ? "Browse the shop" : "Contact us"} →
       </Link>

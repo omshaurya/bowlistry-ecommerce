@@ -1,4 +1,5 @@
 import { pay } from "./payment";
+import { OrderPlaced } from "./OrderPlaced";
 import Postal from "./Postal";
 import { requestAdd, BagSession } from "./BagSession";
 import { Google } from "./Google";
@@ -964,7 +965,7 @@ function Checkout() {
   const user = authStore((s) => s.user),
     { cart, clear } = useShop();
   const [address, setAddress] = useState(blankAddress),
-    method = "online",
+    [choice, setChoice] = useState("online"),
     [coupon, setCoupon] = useState(sessionStorage.getItem("coupon") || ""),
     [quote, setQuote] = useState(null),
     [err, setErr] = useState(""),
@@ -973,20 +974,37 @@ function Checkout() {
   const key = useRef(crypto.randomUUID());
   const nav = useNavigate();
   const lines = cart.map((x) => ({ product: x._id, quantity: x.quantity }));
+  // Fall back to cash on delivery when online payment is not set up.
+  const method = options && !options.configured ? "cod" : choice;
+  const codBlocked = method === "cod" && !user?.verified;
+  const overCod =
+    method === "cod" && !!quote && !!options && quote.total > options.cod.max;
   const body = { lines, method, ...(coupon ? { coupon } : {}) };
+  // Only the newest quote counts: an older reply may be for the other payment method.
+  const asked = useRef(0);
   const getQuote = async () => {
+    const turn = ++asked.current;
     try {
       setErr("");
-      setQuote(await api("/orders/quote", { method: "POST", body }));
+      const q = await api("/orders/quote", { method: "POST", body });
+      if (turn === asked.current) setQuote(q);
     } catch (e) {
+      if (turn !== asked.current) return;
       setErr(e.message);
       setQuote(null);
     }
   };
   useEffect(() => {
+    setQuote(null);
     if (lines.length) void getQuote();
     key.current = crypto.randomUUID();
   }, [JSON.stringify(lines), method]);
+  // Coming back with the browser's Back button can restore this page with the button still busy.
+  useEffect(() => {
+    const restored = (e) => e.persisted && window.location.reload();
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
   async function place(e) {
     e.preventDefault();
     if (!quote || busy) return;
@@ -995,21 +1013,23 @@ function Checkout() {
     try {
       const outcome = await pay(
         { ...body, address, idempotencyKey: key.current },
-        user,
         quote.total,
       );
-      if (outcome.status === "paid") {
+      const done = ["paid", "cod_pending"].includes(outcome.status);
+      if (done) {
         clear();
         sessionStorage.removeItem("coupon");
       }
       nav(
         "/order/" +
           outcome.id +
-          (outcome.status === "paid" ? "/success" : "/track"),
+          (done ? "/success" : "/track"),
       );
     } catch (e) {
       setErr(e.message);
-      key.current = crypto.randomUUID();
+      // Keep the key for cash on delivery, so retrying after a lost connection cannot
+      // place the same order twice.
+      if (method !== "cod") key.current = crypto.randomUUID();
     } finally {
       setBusy(false);
     }
@@ -1056,18 +1076,87 @@ function Checkout() {
             </select>
           )}
           <AddressFields value={address} set={setAddress} />
-          <h2>Razorpay Checkout</h2>
+          <h2>Payment method</h2>
           {checking ? (
             <p>Checking payment options…</p>
           ) : (
             <>
-              {options?.test && <span className="notice">Test mode</span>}
               <Feedback error={optionError} />
-              <p>
-                {options?.configured
-                  ? "Pay securely with Razorpay."
-                  : "Checkout is unavailable until the store configures Razorpay."}
-              </p>
+              {options && (
+                <div className="pay-options" role="radiogroup" aria-label="Payment method">
+                  <label className="pay-option">
+                    <input
+                      type="radio"
+                      name="method"
+                      checked={method === "cod"}
+                      disabled={busy}
+                      onChange={() => setChoice("cod")}
+                    />
+                    <span>
+                      <strong>Cash on delivery</strong>
+                      {!!options.cod.trustFee && (
+                        <span className="trust-line">
+                          Trust fee{" "}
+                          <s className="fee-cut">
+                            {money(options.cod.trustFee)}
+                          </s>
+                          <span className="fee-zero">{money(0)}</span>
+                        </span>
+                      )}
+                      <small>
+                        “I'll pay when it arrives.” Sure, nobody has ever said
+                        that and vanished. We trust you anyway, free of charge.
+                      </small>
+                      <small>Orders up to {money(options.cod.max)}</small>
+                    </span>
+                  </label>
+                  <label className="pay-option">
+                    <input
+                      type="radio"
+                      name="method"
+                      checked={method === "online"}
+                      disabled={busy || !options.configured}
+                      onChange={() => setChoice("online")}
+                    />
+                    <span>
+                      <strong>Pay online</strong>
+                      <small>
+                        {options.configured
+                          ? "Opens the secure PhonePe payment page"
+                          : "Not available right now"}
+                      </small>
+                      {options.configured && (
+                        <span className="pay-chips">
+                          {[
+                            "UPI apps",
+                            "UPI QR code",
+                            "Credit card",
+                            "Debit card",
+                            "Netbanking",
+                            "Wallet",
+                          ].map((x) => (
+                            <span key={x}>{x}</span>
+                          ))}
+                        </span>
+                      )}
+                      {options.configured && options.test && (
+                        <span className="notice">Test mode</span>
+                      )}
+                    </span>
+                  </label>
+                </div>
+              )}
+              {codBlocked && (
+                <p className="notice">
+                  Verify your email to use cash on delivery.
+                </p>
+              )}
+              {overCod && (
+                <p className="notice">
+                  This order is above the cash on delivery limit. Please pay
+                  online.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -1100,17 +1189,32 @@ function Checkout() {
               ["Discount", -quote.discount],
               ["Included GST", quote.gst],
               ["Shipping", quote.shipping],
-
+              ...(method === "cod" && options?.cod.trustFee
+                ? [["Trust fee", 0, options.cod.trustFee]]
+                : []),
               ["Total", quote.total],
-            ].map(([k, v]) => (
+            ].map(([k, v, was]) => (
               <div key={k} className="summary-line">
                 <span>{k}</span>
-                <strong>{money(v)}</strong>
+                <strong>
+                  {was && (
+                    <>
+                      <s className="fee-cut">{money(was)}</s>{" "}
+                    </>
+                  )}
+                  {money(v)}
+                </strong>
               </div>
             ))}
           <Feedback error={err} notice={notice} />
-          <Button disabled={busy || !quote || !options?.configured}>
-            {busy ? "Preparing order…" : "Pay with Razorpay"}{" "}
+          <Button
+            disabled={busy || !quote || !options || codBlocked || overCod}
+          >
+            {busy
+              ? "Preparing order…"
+              : method === "cod"
+                ? "Place order"
+                : "Pay with PhonePe"}{" "}
             <ArrowRight size={16} />
           </Button>
           <p className="muted">
@@ -1755,17 +1859,43 @@ function OrderPage() {
         : Promise.reject(Error("Sign in to view this order.")),
     [id, account?.id],
   );
+  const waiting = o?.method === "online" && o.paymentStatus === "pending";
+  const [checks, setChecks] = useState(0),
+    [cancelError, setCancelError] = useState("");
+  // Back from PhonePe: check the payment every 4 seconds for up to 2 minutes.
+  useEffect(() => {
+    if (!waiting || checks >= 30) return;
+    let alive = true;
+    const timer = setTimeout(
+      async () => {
+        const r = await api("/orders/" + id + "/confirm", {
+          method: "POST",
+        }).catch(() => null);
+        if (!alive) return;
+        if (r && r.status !== "pending") {
+          if (r.status === "paid") sessionStorage.removeItem("coupon");
+          // A full load also refreshes the bag.
+          window.location.replace("/order/" + id + "/success");
+        } else setChecks((n) => n + 1);
+      },
+      checks ? 4000 : 0,
+    );
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [waiting, checks, id]);
   return (
     <main className="section">
       <div className="panel success">
-        <Package size={44} />
-        <h1>
-          {tracking
-            ? "Order tracking"
-            : o?.status === "confirmed"
-              ? "Thanks for your order!"
-              : "Order status"}
-        </h1>
+        {!tracking && o?.status === "confirmed" ? (
+          <OrderPlaced order={o} />
+        ) : (
+          <>
+            <Package size={44} />
+            <h1>{tracking ? "Order tracking" : "Order status"}</h1>
+          </>
+        )}
         <Feedback error={error} />
         {loading ? (
           <p>Loading…</p>
@@ -1781,12 +1911,32 @@ function OrderPage() {
               )}
               {o.paymentStatus === "pending" && (
                 <p>
-                  Awaiting confirmation. Check your order history before paying
-                  again.
+                  {checks < 30
+                    ? "Checking your payment with PhonePe…"
+                    : "Your payment is not confirmed yet. If money was deducted, do not pay again. Reload this page in a few minutes."}
                 </p>
               )}
+              {waiting && (
+                <>
+                  <Feedback error={cancelError} />
+                  <Button
+                    className="secondary"
+                    onClick={() =>
+                      api("/orders/" + id + "/cancel", { method: "POST" })
+                        .then(() => window.location.reload())
+                        .catch((e) => setCancelError(e.message))
+                    }
+                  >
+                    I did not pay, cancel this order
+                  </Button>
+                </>
+              )}
               <p className="notice">
-                {o.status} · Payment: {o.paymentStatus}
+                {o.status} · Payment:{" "}
+                {{
+                  cod_pending: "cash on delivery",
+                  cod_collected: "collected on delivery",
+                }[o.paymentStatus] || o.paymentStatus}
               </p>
               {o.items.map((i) => (
                 <div className="summary-line" key={i.product}>
@@ -1824,7 +1974,9 @@ function Privacy() {
       <p>
         At Bowlistry, we use account details, delivery addresses and order
         records to operate the store, deliver purchases, prevent abuse and meet
-        legal obligations. Razorpay processes payments. We store your order,
+        legal obligations. PhonePe processes online payments. Our courier
+        partners receive your name, phone, address and order
+        details to deliver your order. We store your order,
         address, payment reference and status. We never store card details or
         UPI PINs. We send only the PIN code to the postal lookup service for
         location suggestions.

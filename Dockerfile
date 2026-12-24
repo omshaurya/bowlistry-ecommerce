@@ -6,13 +6,12 @@ COPY server/package.json server/package.json
 RUN npm ci
 COPY client client
 COPY server server
+COPY shared shared
+COPY catalog catalog
 RUN npm run build && npm prune --omit=dev
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production
-# Admin image uploads go here. Mount a persistent volume at /data so uploads survive redeploys.
-ENV UPLOAD_DIR=/data/products
-RUN mkdir -p /data/products && chown -R node:node /data
 COPY --from=build --chown=node:node /app /app
 USER node
 EXPOSE 4000

@@ -60,7 +60,7 @@ export async function initAuth() {
   } catch {}
   authStore.getState().setSession(null);
 }
-export async function api(path, { method = "GET", body, retry = true } = {}) {
+export async function api(path, { method = "GET", body, retry = true, file = false } = {}) {
   const headers = {};
   if (method !== "GET") headers["x-csrf-token"] = await csrf();
   const token = authStore.getState().token;
@@ -75,13 +75,14 @@ export async function api(path, { method = "GET", body, retry = true } = {}) {
     headers,
     credentials: "include",
   });
+  if (file && r.ok) return r.blob();
   const data = await r
     .json()
     .catch(() => ({ error: "Server returned an invalid response" }));
   if (r.status === 401 && retry && token && !path.startsWith("/auth/login")) {
     if (await refresh()) {
       if (typeof body === "string") body = JSON.parse(body);
-      return api(path, { method, body, retry: false });
+      return api(path, { method, body, retry: false, file });
     }
   }
   if (!r.ok) throw Error(data.error ?? "Request failed");

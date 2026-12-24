@@ -1,46 +1,61 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import groups from "../data/december-2026/products.json" with { type: "json" };
 import { productSchema } from "./validate.js";
 
-// Supplier amounts stay in this server-only file and the private price list.
-// Work in paise, including for the 23 fractional supplier prices.
-export function retailPaise(cost) {
-  if (!Number.isSafeInteger(cost) || cost <= 0)
+// Supplier costs and the markup are private. They live in .local/, which Git ignores.
+const PRIVATE = new URL(
+  "../../.local/december-2026-supplier.json",
+  import.meta.url,
+);
+export const hasCosts = existsSync(PRIVATE);
+function privatePrices() {
+  if (!hasCosts)
+    throw Error("Supplier costs are missing: .local/december-2026-supplier.json");
+  const { markupPaise, groups } = JSON.parse(readFileSync(PRIVATE, "utf8"));
+  return new Map(
+    groups.flatMap((g) =>
+      g.items.map((i) => [i.sku, retailPaise(i.paise, markupPaise)]),
+    ),
+  );
+}
+// Rounds up to a whole-rupee price ending in 99. All amounts are in paise.
+export function retailPaise(cost, markup) {
+  if (![cost, markup].every(Number.isSafeInteger) || cost <= 0)
     throw Error("Invalid catalogue price");
-  return Math.ceil((cost + 200000 + 100) / 10000) * 10000 - 100;
+  return Math.ceil((cost + markup + 100) / 10000) * 10000 - 100;
 }
 
 const featuredDescriptions = new Map([
   [
-    "23628",
+    "bowl818",
     "A seated panda night light with a soft glow, black ears and a smiling face.",
   ],
   [
-    "27031",
+    "bowl1322",
     "A 400 ml amber tumbler with a wide brown sleeve, a lid and a matching straw.",
   ],
   [
-    "16153",
+    "bowl1258",
     "A compact folding umbrella with a burgundy canopy, matching handle and wrist loop.",
   ],
   [
-    "24891",
+    "bowl85",
     "A rounded copper storage jar with a hammered finish and a flower on the lid.",
   ],
   [
-    "27046",
+    "bowl2891",
     "A slim olive laptop sleeve with short handles and a zip around the top.",
   ],
   [
-    "5102",
+    "bowl2875",
     "A 900 ml push chopper with a teal bowl and a plunger built into the lid.",
   ],
   [
-    "18460",
+    "bowl1465",
     "A miniature orange basketball that doubles as a pencil sharpener.",
   ],
   [
-    "22995",
+    "bowl1369",
     "A black metal stand with a sloping back and two front supports for a phone or tablet.",
   ],
 ]);
@@ -88,16 +103,17 @@ const slugify = (s) =>
 
 export function decemberCatalog(gstRate) {
   const categories = [],
-    products = [];
+    products = [],
+    prices = privatePrices();
   const featured = [...featuredDescriptions.keys()];
   for (const group of groups) {
     const category = group.name;
     const first = products.length;
     for (const [
       categoryPosition,
-      { sku, name, paise },
+      { sku, name },
     ] of group.items.entries()) {
-      const price = retailPaise(paise);
+      const price = prices.get(sku);
       const path = "/products/dec26/" + sku;
       const photos = photoSet.has(sku);
       const description = featuredDescriptions.get(sku);

@@ -8,7 +8,7 @@ React and Vite storefront with an Express API and MongoDB. The server owns price
 
 With dependencies installed and local MongoDB running on port 27027, run `npm run catalog:preview` and open [the local shop](http://127.0.0.1:4179/shop). This builds the storefront and loads the catalogue into the dedicated local database `bowlistry_catalog_dec26`. It ignores the configured remote database. Re-running refreshes the listings by slug and preserves local stock counts. The regular seed command still manages the original demo data separately.
 
-The supplier catalogue supplies prices and photos but no verified stock or comparison prices. New listings start at zero stock. The selling price is the lowest whole-rupee amount ending in 99 at least ₹2,000 above cost. Keep `server/data/december-2026/products.json` outside the public client because it contains supplier costs in paise.
+The supplier catalogue supplies prices and photos but no verified stock or comparison prices. New listings start at zero stock. `server/data/december-2026/products.json` holds only item codes and names. Supplier costs and the markup are private, in `.local/december-2026-supplier.json`, which Git ignores. Keep your own backup of that file.
 
 The preview selects AI photos when both `<sku>-studio.webp` and `<sku>-scene.webp` are present under `client/public/products/dec26/`. Until the complete pair is ready, the gallery shows the supplier photo alone. The generated text cards are excluded. Gallery changes preserve the eight featured products and the shop order.
 
@@ -20,7 +20,7 @@ Create an R2 API token with Object Read & Write access scoped to this bucket. Ad
 
 Run `npm run images:check` to count the active gallery files without connecting to R2. Run `npm run images:upload` after configuring the account. The uploader checks file hashes so reruns skip unchanged objects and upload revised photos. It uploads only images currently used by the catalogue. Text cards and superseded supplier photos are excluded. It never deletes bucket objects.
 
-After upload and public delivery verification, the script writes `server/data/december-2026/photos.json` and updates the image route in `vercel.json`. Commit both with the code before deploying. The placeholder `__R2_PUBLIC_HOST__` must be replaced by a successful upload before production deployment. Existing admin image uploads retain their current implementation.
+After upload and public delivery verification, the script writes `server/data/december-2026/photos.json` and updates the image route in `vercel.json`. Commit both with the code before deploying. The placeholder `__R2_PUBLIC_HOST__` must be replaced by a successful upload before production deployment.
 
 The image directory is ignored but older images are still tracked by Git. After verifying R2 delivery, remove the directory from Git tracking with `git rm -r --cached client/public/products/dec26`, then commit. This preserves the local files. It does not remove image blobs from previous commits.
 
@@ -39,7 +39,11 @@ Store secrets only in the root .env or hosting secret manager. Restart the API a
 
 - [Google Identity Services](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) — configure branding and audience in Google Cloud. Create a Web application OAuth client. Add http://localhost:5173 and the exact live HTTPS origin as authorised JavaScript origins. Add test users if restricted. Set GOOGLE_CLIENT_ID to the value ending in .apps.googleusercontent.com. The popup sends an ID token to the API. It needs no client secret. Sign in twice and check the same customer history opens.
 - Email verification and password recovery use SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS and MAIL_FROM. Use a verified sender. Typically use 587 with false for STARTTLS or 465 with true for implicit TLS. Test an actual reset link.
-- [Razorpay](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys) — generate a test key pair in Test mode. Set RAZORPAY_MODE=test, RAZORPAY_KEY_ID (rzp_test_ prefix) and RAZORPAY_KEY_SECRET. Enable automatic capture. Generate a separate RAZORPAY_WEBHOOK_SECRET with `openssl rand -hex 32`. Configure the identical value in the [webhook dashboard](https://razorpay.com/docs/webhooks/validate-test/) with payment.captured and payment.failed at https://YOUR-DOMAIN/api/razorpay/webhook. Local testing needs a public HTTPS endpoint forwarding the raw request to the API. Keep the key secret separate from the webhook secret.
-- Product uploads use local WebP storage. Apple and Cloudinary settings are optional. PIN lookup needs no account.
+- [PhonePe Payment Gateway](https://developer.phonepe.com/payment-gateway) — takes online payments. Copy the test client ID, secret and version from Developer Settings in the PhonePe Business dashboard. Set PHONEPE_MODE=test, PHONEPE_CLIENT_ID, PHONEPE_CLIENT_SECRET and PHONEPE_CLIENT_VERSION. Create a webhook with SHA authentication for checkout.order.completed and checkout.order.failed at https://YOUR-DOMAIN/api/phonepe/webhook, and set the same PHONEPE_WEBHOOK_USERNAME and PHONEPE_WEBHOOK_PASSWORD. Orders are only marked paid after PhonePe's Order Status API confirms them.
+- Cash on delivery shows a "trust fee" (COD_FEE_PAISE) crossed out to ₹0. It is never charged. Set it to 0 to hide it.
+- Each order emails the customer an animated receipt and emails ADMIN_EMAIL the full order. Both need the SMTP settings.
+- Excel report: Admin > Dashboard > Download Excel. The same file is emailed to ADMIN_EMAIL each week, covering Monday 8 am to Monday 8 am (India). It leaves out password hashes, sessions and one-time codes.
+- Shipping is manual: enter the courier tracking number in the admin panel and mark the order shipped.
+- Products, categories and photos are managed in Git only. See [catalog/README.md](catalog/README.md). Each production deploy copies them to MongoDB. Admin changes stock only. Apple and Cloudinary settings are optional. PIN lookup needs no account.
 
 See [production setup](LAUNCH.md). The header music uses Web Audio to play an original synthesis of the public-domain Jingle Bells melody. No third-party recording is bundled.

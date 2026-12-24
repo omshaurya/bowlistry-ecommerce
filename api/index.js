@@ -1,4 +1,4 @@
-// Vercel serverless entry: Vercel routes /api/*, /sitemap.xml, uploaded /products/* images and
+// Vercel serverless entry: Vercel routes /api/*, /sitemap.xml, missing /products/* images and
 // every page URL here (see vercel.json). Pages get server-rendered SEO tags (server/src/seo.js);
 // assets are served by Vercel directly from client/dist.
 import { waitUntil } from "@vercel/functions";
@@ -29,9 +29,13 @@ export default async function handler(req, res) {
   }
   // No long-running timer on Vercel: send queued email and release expired stock
   // after responses, at most every 5 seconds per instance.
-  if (Date.now() - last >= 5000) {
-    last = Date.now();
-    waitUntil(new Promise((done) => res.once("close", done)).then(work));
-  }
+  // A request that places an order sets res.locals.work, so its email never waits.
+  const due = Date.now() - last >= 5000;
+  if (due) last = Date.now();
+  waitUntil(
+    new Promise((done) => res.once("close", done)).then(() => {
+      if (due || res.locals?.work) return work();
+    }),
+  );
   return app(req, res);
 }

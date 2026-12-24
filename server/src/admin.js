@@ -3,11 +3,11 @@ import { inventory } from "./inventory.js";
 import { z } from "zod";
 import { env } from "./config.js";
 import {
-  Inquiry,
   User,
   Product,
   Order,
   Coupon,
+  Mail,
   Audit,
   CodCounter,
   mongoose,
@@ -16,7 +16,8 @@ import { requireUser, verified, admin } from "./security.js";
 import { parse, id, productSchema, couponCode, str } from "./validate.js";
 import { assert, wrap, random } from "./core.js";
 import { restoreStock } from "./orders.js";
-import { enqueue } from "./mail.js";
+import { enqueue, sendTest } from "./mail.js";
+import { buildReport, reportName } from "./report.js";
 export const management = express.Router();
 management.use(requireUser, verified, admin);
 const audit = (req, action, target, session) =>
@@ -62,12 +63,16 @@ management.patch(
         "Invalid order status change",
       );
       if (d.status === "shipped")
-        assert(o.paymentStatus === "paid", 409, "Payment required");
+        assert(
+          o.paymentStatus === "paid" || o.method === "cod",
+          409,
+          "Payment required",
+        );
       if (d.status === "cancelled") {
         assert(
           o.paymentStatus !== "paid",
           409,
-          "Refund paid orders through Razorpay support workflow first",
+          "Refund this payment in the PhonePe Business dashboard first",
         );
         await restoreStock(o, session);
         o.paymentStatus = "failed";
@@ -134,11 +139,11 @@ management.post(
 management.get(
   "/dashboard",
   wrap(async (req, res) => {
-    const [products, total, stats, low] = await Promise.all([
+    const [products, total, stats, low, waiting, failed] = await Promise.all([
       Product.countDocuments(),
       Order.countDocuments(),
       Order.aggregate([
-        { $match: { paymentStatus: "paid", testMode: { $ne: true } } },
+        { $match: { paymentStatus: { $in: ["paid", "cod_collected"] }, testMode: { $ne: true } } },
         {
           $group: {
             _id: null,
@@ -148,6 +153,11 @@ management.get(
         },
       ]),
       Product.countDocuments({ active: true, stock: { $lt: 5 } }),
+      Mail.countDocuments({
+        status: { $in: ["queued", "sending"] },
+        attempts: { $gt: 0 },
+      }),
+      Mail.countDocuments({ status: "failed" }),
     ]);
     res.json({
       products,
@@ -155,14 +165,44 @@ management.get(
       revenue: stats[0]?.revenue ?? 0,
       paidOrders: stats[0]?.paidOrders ?? 0,
       lowStock: low,
+      mail: { to: env.ADMIN_EMAIL, waiting, failed },
     });
   }),
 );
 
+// The same Excel file as the weekly email, up to this moment.
 management.get(
-  "/inquiries",
-  wrap(async (req, res) =>
-    res.json(await Inquiry.find().sort({ createdAt: -1 }).limit(100)),
-  ),
+  "/report",
+  wrap(async (req, res) => {
+    const to = new Date();
+    const { content } = await buildReport(new Date(to - 7 * 86400000), to);
+    await audit(req, "report.download", reportName(to));
+    res
+      .type(
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      )
+      .attachment(reportName(to))
+      .send(content);
+  }),
 );
-
+management.post(
+  "/test-email",
+  wrap(async (req, res) => {
+    try {
+      await sendTest();
+    } catch (e) {
+      const why =
+        {
+          NOT_SET: "SMTP_USER or SMTP_PASS is not set.",
+          EAUTH: "The mail server refused the username or password.",
+          ECONNECTION: "The mail server could not be reached. Check SMTP_HOST and SMTP_PORT.",
+          ESOCKET: "The mail server could not be reached. Check SMTP_HOST, SMTP_PORT and SMTP_SECURE.",
+          ETIMEDOUT: "The mail server did not answer. Check SMTP_HOST and SMTP_PORT.",
+          EDNS: "SMTP_HOST does not exist.",
+          EENVELOPE: "The mail server refused MAIL_FROM or ADMIN_EMAIL.",
+        }[e.code] ?? "The mail server refused the message (" + (e.code ?? "unknown") + ").";
+      return res.status(502).json({ error: "Email not sent. " + why });
+    }
+    res.json({ ok: true });
+  }),
+);

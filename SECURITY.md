@@ -21,7 +21,7 @@ This project implements security controls but is not independently penetration t
 - [ ] Complete live integration tests using isolated test database, accounts and payment test credentials. No real card numbers.
 - [ ] Perform third-party/manual security assessment and validate rate-limit behavior with actual proxy topology. Add shared store before multiple instances.
 - [ ] Verify bearer access, refresh hash reuse, expiry, lockout, CSRF, OAuth state/nonce and role changes. The store owner signs in with username and password only (no two-step login, by owner decision), so use a long unique ADMIN_PASSWORD.
-- [ ] Check Razorpay capture, webhook HMAC raw bytes, duplicate event delivery, insufficient stock, late payments, refunds, reconciliation and payment gateway compliance.
+- [ ] Check PhonePe payment confirmation, webhook authorization, duplicate webhook delivery, insufficient stock, late payments, refunds, reconciliation and payment gateway compliance.
 - [ ] Review SMTP domain authentication, encrypted queue payloads, bounce handling and alerts.
 - [ ] Verify Atlas network allowlist, least privilege, TLS, database size, key rotation and tested encrypted backups.
 - [ ] Validate real product prices, shipping serviceability, stock, GST rates and invoices, supplier safety certifications, warranty/return policy and age grading; don't market unverified health claims.
@@ -37,9 +37,9 @@ BOWLISTRY_TEST_URL=http://localhost:4000 BOWLISTRY_TEST_ORIGIN=http://localhost:
 # For real ownership and refresh replay additionally provide:
 # TEST_USER_A_EMAIL, TEST_USER_A_PASSWORD, TEST_USER_B_EMAIL, TEST_USER_B_PASSWORD, TEST_USER_B_ORDER
 ```
-These must be verified disposable users with an order owned by B. The suite will intentionally invalidate A's refresh family. For full Mongo webhook replay testing send the same correctly signed payment.captured event and event ID from Razorpay test mode twice, assert only one event and confirmation, and assert stock remains reserved once. For race tests submit simultaneous orders for a one-unit item and confirm at most one succeeds. Unit checks are not substitutes for DB-backed integration. Automated accessibility and live provider tests are not performed without configured accounts.
+These must be verified disposable users with an order owned by B. The suite will intentionally invalidate A's refresh family. For full Mongo webhook replay testing send the same authorized checkout.order.completed webhook from PhonePe test mode twice, assert only one confirmation, and assert stock remains reserved once. For race tests submit simultaneous orders for a one-unit item and confirm at most one succeeds. Unit checks are not substitutes for DB-backed integration. Automated accessibility and live provider tests are not performed without configured accounts.
 
 ## Security incidents
-Pause ads and checkout if orders/payments may be unsafe. Preserve restricted logs and evidence, rotate impacted keys, revoke sessions, reconcile payment records with Razorpay, restore data only after remediation, and follow applicable notice/reporting requirements. Never paste secrets or customer PII into support requests.
+Pause ads and checkout if orders/payments may be unsafe. Preserve restricted logs and evidence, rotate impacted keys, revoke sessions, reconcile payment records with PhonePe, restore data only after remediation, and follow applicable notice/reporting requirements. Never paste secrets or customer PII into support requests.
 
 To exercise the automated live webhook replay test, additionally set TEST_WEBHOOK_SECRET to the isolated test account webhook secret and TEST_DATABASE_URI to the same isolated Atlas database. The test signs an unknown-order event, sends it twice, asserts one event record, then checks changed raw bytes fail. It deletes only its uniquely named test event. Never use a live merchant database.

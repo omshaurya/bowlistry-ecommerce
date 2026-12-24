@@ -1,7 +1,6 @@
-import { imageRoot } from "./inventory.js";
 import { lookup } from "./postal.js";
 import { cart } from "./cart.js";
-import { Inquiry, Product, Category, published } from "./models.js";
+import { Product, Category, published } from "./models.js";
 import { z } from "zod";
 import express from "express";
 import helmet from "helmet";
@@ -31,8 +30,8 @@ import { catalog } from "./catalog.js";
 import { management } from "./admin.js";
 import { csrf, requireUser, userView } from "./security.js";
 import { wrap, assert } from "./core.js";
-import { workMail } from "./mail.js";
-import { ProductImage } from "./models.js";
+import { workMail, sendContact } from "./mail.js";
+import { queueWeeklyReport } from "./report.js";
 import { serverless } from "./config.js";
 import { timingSafeEqual } from "node:crypto";
 import { renderPage } from "./seo.js";
@@ -49,10 +48,6 @@ export const log = pino({
 });
 app.disable("x-powered-by");
 if (prod) app.set("trust proxy", env.TRUST_PROXY);
-if (prod && !serverless && !env.UPLOAD_DIR)
-  log.warn(
-    "UPLOAD_DIR is not set: admin image uploads are stored on the container disk and will be lost on redeploy",
-  );
 app.use(
   pinoHttp({
     logger: log,
@@ -70,7 +65,6 @@ app.use(
         scriptSrc: [
           "'self'",
           "https://accounts.google.com/gsi/client",
-          "https://checkout.razorpay.com",
           "https://www.googletagmanager.com",
         ],
         styleSrc: [
@@ -82,19 +76,17 @@ app.use(
           "'self'",
           "data:",
           "https://res.cloudinary.com",
-          "https://*.razorpay.com",
           "https://www.googletagmanager.com",
           "https://*.google-analytics.com",
         ],
         connectSrc: [
           "https://accounts.google.com",
           "'self'",
-          "https://*.razorpay.com",
           "https://*.google-analytics.com",
           "https://*.analytics.google.com",
           "https://www.googletagmanager.com",
         ],
-        frameSrc: ["https://accounts.google.com", "https://*.razorpay.com"],
+        frameSrc: ["https://accounts.google.com"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
@@ -108,6 +100,11 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
+// Emails are read on other sites (webmail), which may load these pictures.
+app.use(["/email", "/products"], (req, res, next) => {
+  res.set("Cross-Origin-Resource-Policy", "cross-origin");
+  next();
+});
 app.use(
   "/api",
   cors({
@@ -128,7 +125,7 @@ app.use(
   }),
 );
 app.post(
-  ["/api/razorpay/webhook", "/api/payments/webhook"],
+  ["/api/phonepe/webhook", "/api/payments/webhook"],
   express.raw({ type: "application/json", limit: "256kb" }),
   webhook,
 );
@@ -154,8 +151,13 @@ app.use("/api/orders", orders);
 app.use("/api/admin", management);
 app.post(
   "/api/contact",
-  rateLimit({ windowMs: 60000, limit: 5 }),
-  async (req, res, next) => {
+  // Each message is an email, so a flood here could use up the mail limit that orders need.
+  rateLimit({
+    windowMs: 15 * 60000,
+    limit: 5,
+    message: { error: "Too many messages. Please try again in 15 minutes." },
+  }),
+  async (req, res) => {
     try {
       const d = z
         .object({
@@ -165,10 +167,15 @@ app.post(
         .safeParse(req.body);
       if (!d.success)
         return res.status(400).json({ error: "Check your email and message" });
-      await Inquiry.create(d.data);
-      res.status(201).json({ ok: true });
+      await sendContact(d.data);
+      res.json({ ok: true });
     } catch (e) {
-      next(e);
+      // Nothing is saved, so the customer must know that it did not arrive.
+      log.error({ code: String(e.code ?? "SMTP") }, "Contact message not sent");
+      res.status(502).json({
+        error:
+          "Your message could not be sent. Please try again in a few minutes.",
+      });
     }
   },
 );
@@ -382,20 +389,14 @@ app.get(
     res.send(llmsCache.body);
   }),
 );
-app.use("/products", express.static(imageRoot, { index: false }));
-// Images uploaded on a serverless host live in MongoDB; the file names are random UUIDs, so cache forever.
-app.get(
-  "/products/:folder/:file",
-  wrap(async (req, res, next) => {
-    const img = await ProductImage.findOne({
-      path: "/products/" + req.params.folder + "/" + req.params.file,
-    }).lean();
-    if (!img) return res.status(404).end();
-    res
-      .type(img.type)
-      .set("Cache-Control", "public, max-age=31536000, immutable")
-      .send(img.data.buffer ? Buffer.from(img.data.buffer) : img.data);
-  }),
+// Product photos are files from Git. Vercel serves them itself; other hosts use this.
+app.use(
+  "/products",
+  express.static(
+    fileURLToPath(new URL("../../client/public/products/", import.meta.url)),
+    { index: false },
+  ),
+  (req, res) => res.status(404).end(),
 );
 // Pages: in production every HTML route gets server-rendered SEO tags and a text summary.
 if (prod || serverless) {
@@ -407,14 +408,7 @@ if (prod || serverless) {
 }
 app.use((err, req, res, next) => {
   const code =
-    err.name === "MulterError"
-      ? 413
-      : (err.status ??
-        (err.code === 11000
-          ? 409
-          : err.code === "LIMIT_FILE_SIZE"
-            ? 413
-            : 500));
+    err.status ?? (err.code === 11000 ? 409 : 500);
   if (code >= 500)
     log.error(
       { code: err.code ?? "internal", requestId: req.id },
@@ -445,13 +439,22 @@ export function connect() {
   });
   return connecting;
 }
-// Sends queued email and releases expired stock reservations.
-let busy = false;
+// Sends queued email and settles or releases unfinished orders.
+let busy = false,
+  again = false;
 export async function work() {
-  if (busy) return;
+  // New mail may have been queued since the current run looked, so it runs once more.
+  if (busy) {
+    again = true;
+    return;
+  }
   busy = true;
   try {
-    await Promise.all([workMail(), expireReservations()]);
+    do {
+      again = false;
+      await queueWeeklyReport();
+      await Promise.all([workMail(), expireReservations()]);
+    } while (again);
   } catch {
     log.error("Background worker failed");
   } finally {

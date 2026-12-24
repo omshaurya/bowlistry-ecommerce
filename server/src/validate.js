@@ -59,7 +59,9 @@ export const checkout = z
   .object({
     lines,
     address,
-    method: z.literal("online"),
+    method: z.enum(["online", "cod"]),
+    // Total in paise the customer saw; the server refuses the order if it differs.
+    expected: z.number().int().nonnegative().optional(),
     coupon: couponCode.optional(),
     idempotencyKey: z.string().uuid(),
   })
@@ -72,13 +74,9 @@ export const productSchema = z
     description: str(1200),
     images: z
       .array(
-        z.union([
-          z
-            .string()
-            .url()
-            .refine((x) => x.startsWith("https://res.cloudinary.com/")),
-          z.string().regex(/^\/products\/[a-z0-9-]+\/([a-z0-9-]+)\.webp$/),
-        ]),
+        z
+          .string()
+          .regex(/^\/products\/[a-z0-9-]+\/[\w-]+\.(webp|jpe?g|png)$/i),
       )
       .min(1)
       .max(6),

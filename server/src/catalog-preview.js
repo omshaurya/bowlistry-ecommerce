@@ -16,15 +16,13 @@ Object.assign(process.env, {
   APP_ORIGIN: origin,
   API_ORIGIN: origin,
   VERCEL: "",
-  UPLOAD_DIR: "",
   SMTP_HOST: "",
   GOOGLE_CLIENT_ID: "",
   GOOGLE_CLIENT_SECRET: "",
   APPLE_CLIENT_ID: "",
-  RAZORPAY_MODE: "test",
-  RAZORPAY_KEY_ID: "",
-  RAZORPAY_KEY_SECRET: "",
-  RAZORPAY_WEBHOOK_SECRET: "",
+  PHONEPE_MODE: "test",
+  PHONEPE_CLIENT_ID: "",
+  PHONEPE_CLIENT_SECRET: "",
   ADMIN_USERNAME: "preview",
   ADMIN_PASSWORD: randomBytes(24).toString("hex"),
   ADMIN_EMAIL: "preview@example.invalid",
@@ -63,6 +61,8 @@ try {
         })),
       );
     }
+    // This database is only for the preview, so entries that left the catalogue go too.
+    await Model.deleteMany({ slug: { $nin: rows.map((r) => r.slug) } });
   }
 } catch (error) {
   await mongoose.disconnect();

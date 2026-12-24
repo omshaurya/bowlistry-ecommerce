@@ -11,12 +11,10 @@ const schema = z.object({
   PORT: number(4000),
   // Number of reverse proxies in front of the app (e.g. 2 for Cloudflare + platform load balancer).
   TRUST_PROXY: number(1),
-  // Persistent folder for admin image uploads. Empty = client/public/products (lost on container redeploy).
-  UPLOAD_DIR: z.string().default(""),
   APP_ORIGIN: z.string().url(),
   API_ORIGIN: z.string().url(),
   MONGO_URI: required,
-  RAZORPAY_MODE: z.enum(["test", "live"]).default("test"),
+  PHONEPE_MODE: z.enum(["test", "live"]).default("test"),
   JWT_SECRET: z.string().min(48),
   DATA_ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
   SMTP_HOST: z
@@ -40,18 +38,13 @@ const schema = z.object({
   ADMIN_USERNAME: z.string().trim().min(3).max(64),
   ADMIN_EMAIL: z.string().email(),
   ADMIN_PASSWORD: z.string().min(14),
-  RAZORPAY_KEY_ID: z
-    .string()
-    .default("")
-    .transform((v) => (v === "local-disabled" ? "" : v)),
-  RAZORPAY_KEY_SECRET: z
-    .string()
-    .default("")
-    .transform((v) => (v === "local-disabled" ? "" : v)),
-  RAZORPAY_WEBHOOK_SECRET: z
-    .string()
-    .default("")
-    .transform((v) => (v === "local-disabled" ? "" : v)),
+  // PhonePe Business dashboard > Developer Settings. Test and live credentials differ.
+  PHONEPE_CLIENT_ID: z.string().trim().default(""),
+  PHONEPE_CLIENT_SECRET: z.string().trim().default(""),
+  PHONEPE_CLIENT_VERSION: z.string().trim().default("1"),
+  // Chosen by you when you create the webhook in the dashboard.
+  PHONEPE_WEBHOOK_USERNAME: z.string().trim().default(""),
+  PHONEPE_WEBHOOK_PASSWORD: z.string().trim().default(""),
   GOOGLE_CLIENT_ID: z
     .string()
     .default("")
@@ -91,6 +84,7 @@ const schema = z.object({
   // Shared secret Vercel Cron sends to /api/cron/work.
   CRON_SECRET: z.string().default(""),
   COD_MAX_PAISE: number(300000),
+  // The "trust fee" shown crossed out on cash on delivery. It is never charged. 0 hides it.
   COD_FEE_PAISE: number(3900),
   SHIPPING_PAISE: number(6900),
   FREE_SHIPPING_PAISE: number(99900),

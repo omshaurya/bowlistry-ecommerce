@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Health",
+    "slug": "health",
+    "image": "/products/adjustable-posture-support/front.webp",
+    "active": true
+  },
+  {
+    "name": "Lifestyle",
+    "slug": "lifestyle",
+    "image": "/products/led-ambient-strip/front.webp",
+    "active": true
+  },
+  {
+    "name": "Beauty",
+    "slug": "beauty",
+    "image": "/products/makeup-brush-set/front.webp",
+    "active": true
+  },
+  {
+    "name": "Accessories",
+    "slug": "accessories",
+    "image": "/products/travel-jewelry-case/front.webp",
+    "active": true
+  },
+  {
+    "name": "Toys & Games",
+    "slug": "toys-games",
+    "image": "/products/puffy-art-drawing-kit/front.webp",
+    "active": true
+  },
+  {
+    "name": "Tech",
+    "slug": "tech",
+    "image": "/products/pocket-mini-projector/front.webp",
+    "active": true
+  }
+]

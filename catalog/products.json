@@ -1,0 +1,686 @@
+[
+  {
+    "slug": "pocket-mini-projector",
+    "name": "Pocket Mini Projector",
+    "category": "Tech",
+    "price": 2999,
+    "mrp": 4999,
+    "gstRate": 18,
+    "description": "Create a compact viewing setup for films, photos and presentations. This portable projector is designed for casual indoor entertainment and fits neatly into a small storage bag.",
+    "durability": [
+      "Ventilated housing; keep airflow clear",
+      "Verify resolution, brightness and warranty"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "led-ambient-strip",
+    "name": "LED Ambient Strip",
+    "category": "Lifestyle",
+    "price": 499,
+    "mrp": 999,
+    "gstRate": 18,
+    "description": "Flexible RGB lighting for a desk, bedroom or media console. Customize the look of your space with multiple colour settings and an easy-to-position adhesive backing.",
+    "durability": [
+      "Flexible strip; verify power adapter rating",
+      "Avoid moisture; inspect adhesive regularly"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "magnetic-charging-stand",
+    "name": "Magnetic Charging Stand",
+    "category": "Tech",
+    "price": 899,
+    "mrp": 1499,
+    "gstRate": 18,
+    "description": "A compact charging stand for compatible magnetic wireless devices. The upright design keeps your screen accessible while charging and helps organize a busy bedside or office space.",
+    "durability": [
+      "Stable base; verify device compatibility",
+      "Confirm adapter and power specifications"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "portable-neck-fan",
+    "name": "Portable Neck Fan",
+    "category": "Lifestyle",
+    "price": 899,
+    "mrp": 1599,
+    "gstRate": 18,
+    "description": "A hands-free portable fan designed for everyday travel, commuting and desk breaks. The lightweight wearable shape keeps both hands free while you adjust airflow to your preference.",
+    "durability": [
+      "Inspect fan guards and battery enclosure",
+      "Verify charging and cleaning instructions"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "smart-watch",
+    "name": "Smart Watch",
+    "category": "Tech",
+    "price": 1499,
+    "mrp": 2499,
+    "gstRate": 18,
+    "description": "A practical wrist accessory with a digital display and connected features. Pair it with compatible devices to explore notifications and everyday activity information when supported by the model.",
+    "durability": [
+      "Confirm water-resistance rating and band fit",
+      "Not a medical monitoring device"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "adjustable-posture-support",
+    "name": "Adjustable Posture Support",
+    "category": "Health",
+    "price": 499,
+    "mrp": 899,
+    "gstRate": 18,
+    "description": "An adjustable fabric support accessory designed for brief, comfortable everyday use. Its straps allow a customizable fit; stop using it if you experience discomfort and follow product directions.",
+    "durability": [
+      "Check seams and adjustable fastening",
+      "No treatment claim; verify sizing"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "rechargeable-lint-remover",
+    "name": "Rechargeable Lint Remover",
+    "category": "Lifestyle",
+    "price": 499,
+    "mrp": 899,
+    "gstRate": 18,
+    "description": "Refresh the appearance of sweaters and fabrics with a compact lint remover. The removable collection chamber makes cleaning simple while the handheld design is easy to store.",
+    "durability": [
+      "Inspect blade guard before use",
+      "Check care label; verify battery details"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "mini-massage-device",
+    "name": "Mini Massage Device",
+    "category": "Health",
+    "price": 899,
+    "mrp": 1599,
+    "gstRate": 18,
+    "description": "A compact handheld massage accessory intended for general relaxation after a busy day. Choose a comfortable setting and use only as directed, avoiding injured or sensitive areas.",
+    "durability": [
+      "Check attachment fit and charger",
+      "No medical or therapeutic claims"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": true,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "puffy-art-drawing-kit",
+    "name": "Puffy Art Drawing Kit",
+    "category": "Toys & Games",
+    "price": 499,
+    "mrp": 799,
+    "gstRate": 18,
+    "description": "Invite creative experimentation with a colourful art activity kit. Kids can explore shapes, textures and imaginative designs with adult supervision and according to the supplied instructions.",
+    "durability": [
+      "Confirm age grade and material composition",
+      "Adult supervision; verify toy safety documentation"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "story-projector-torch",
+    "name": "Story Projector Torch",
+    "category": "Toys & Games",
+    "price": 399,
+    "mrp": 699,
+    "gstRate": 18,
+    "description": "Turn a blank wall into an imaginative storytelling space using interchangeable picture discs. The small handheld projector makes a fun indoor activity for family play and creative exploration.",
+    "durability": [
+      "Inspect battery compartment and discs",
+      "Confirm age grade and small-parts warnings"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "family-fishing-game",
+    "name": "Family Fishing Game",
+    "category": "Toys & Games",
+    "price": 699,
+    "mrp": 999,
+    "gstRate": 18,
+    "description": "Take turns catching colourful fish in a tabletop game designed for shared family play. Its compact base makes it simple to set up, enjoy and pack away.",
+    "durability": [
+      "Verify moving parts and magnetic components",
+      "Check age grade; supervise young children"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "talking-flash-card-reader",
+    "name": "Talking Flash Card Reader",
+    "category": "Toys & Games",
+    "price": 799,
+    "mrp": 1299,
+    "gstRate": 18,
+    "description": "Explore illustrated words with a handheld flash card reader. Children can match pictures and sounds while families enjoy a playful vocabulary activity together at their own pace.",
+    "durability": [
+      "Inspect card slots and charging port",
+      "Confirm language, age grade and contents"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "penguin-projection-light",
+    "name": "Penguin Projection Light",
+    "category": "Toys & Games",
+    "price": 999,
+    "mrp": 1699,
+    "gstRate": 18,
+    "description": "Add a playful light display to family evenings with a penguin-shaped projector. Place it on a stable surface and enjoy changing patterns in a dim room.",
+    "durability": [
+      "Verify electrical rating and cord safety",
+      "Keep away from water; confirm age labeling"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "stacking-ring-set",
+    "name": "Stacking Ring Set",
+    "category": "Toys & Games",
+    "price": 449,
+    "mrp": 749,
+    "gstRate": 18,
+    "description": "A colourful stacking activity inviting children to explore ordering, shapes and hands-on play. The simple pieces are easy to organize, with supervision appropriate to the child’s age.",
+    "durability": [
+      "Confirm finish and piece dimensions",
+      "Verify age grading and toy certification"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "magnetic-building-tiles",
+    "name": "Magnetic Building Tiles",
+    "category": "Toys & Games",
+    "price": 1199,
+    "mrp": 1799,
+    "gstRate": 18,
+    "description": "Create imaginative structures using colourful magnetic tiles. Families can explore patterns and shapes through open-ended construction play, following manufacturer age guidance and magnet safety precautions.",
+    "durability": [
+      "Inspect enclosed magnets and seams",
+      "Keep away from children under specified age"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "travel-board-game",
+    "name": "Travel Board Game",
+    "category": "Toys & Games",
+    "price": 349,
+    "mrp": 599,
+    "gstRate": 18,
+    "description": "Enjoy a familiar tabletop challenge in a travel-friendly format. Compact components make this an easy addition to family trips, gatherings and screen-free indoor play sessions.",
+    "durability": [
+      "Check pieces and board folding hinges",
+      "Verify small-parts warning"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "makeup-brush-set",
+    "name": "Makeup Brush Set",
+    "category": "Beauty",
+    "price": 499,
+    "mrp": 899,
+    "gstRate": 18,
+    "description": "A coordinated set of brushes for applying and blending everyday makeup. The compact assortment is easy to organize and clean according to the brush material and care instructions.",
+    "durability": [
+      "Inspect bristle attachment and ferrules",
+      "Wash gently and air dry"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "ice-facial-roller",
+    "name": "Ice Facial Roller",
+    "category": "Beauty",
+    "price": 299,
+    "mrp": 599,
+    "gstRate": 18,
+    "description": "A reusable facial roller designed for a refreshing addition to a beauty routine. Chill and use gently according to instructions, avoiding prolonged contact with sensitive skin.",
+    "durability": [
+      "Check rolling mechanism and seal",
+      "Avoid direct extreme cold; verify material"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "scalp-massage-brush",
+    "name": "Scalp Massage Brush",
+    "category": "Beauty",
+    "price": 199,
+    "mrp": 399,
+    "gstRate": 18,
+    "description": "A handheld scalp brush for gentle cleansing and personal care routines. Its compact shape is easy to grip and rinse after use, following material-specific cleaning guidance.",
+    "durability": [
+      "Inspect flexible bristles",
+      "Avoid irritated or injured skin"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "makeup-organizer",
+    "name": "Makeup Organizer",
+    "category": "Beauty",
+    "price": 699,
+    "mrp": 1199,
+    "gstRate": 18,
+    "description": "Keep daily cosmetics tidy in a compact organizer with multiple compartments. A practical countertop accessory for brushes, small bottles and frequently used beauty items at home.",
+    "durability": [
+      "Inspect joins and compartment dimensions",
+      "Wipe with a soft cloth"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "heatless-curling-set",
+    "name": "Heatless Curling Set",
+    "category": "Beauty",
+    "price": 399,
+    "mrp": 799,
+    "gstRate": 18,
+    "description": "Explore a no-heat styling routine with a soft wrapping accessory. Its simple design keeps styling tools organized and can be used according to your hair type and instructions.",
+    "durability": [
+      "Check fabric seams and ties",
+      "Avoid excessive tension"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "compact-led-mirror",
+    "name": "Compact LED Mirror",
+    "category": "Beauty",
+    "price": 799,
+    "mrp": 1299,
+    "gstRate": 18,
+    "description": "A compact illuminated mirror for everyday grooming at home or while travelling. Its folding design makes it convenient to store and position on a stable surface.",
+    "durability": [
+      "Verify hinge and battery rating",
+      "Avoid moisture and impacts"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "insulated-water-bottle",
+    "name": "Insulated Water Bottle",
+    "category": "Health",
+    "price": 699,
+    "mrp": 1199,
+    "gstRate": 18,
+    "description": "Keep a favourite beverage close during work, travel or a workout. The reusable bottle features a portable shape; follow cleaning and temperature guidance for the supplied material.",
+    "durability": [
+      "Confirm food-contact material and seal",
+      "Verify hot-liquid suitability"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "pill-organizer-case",
+    "name": "Pill Organizer Case",
+    "category": "Health",
+    "price": 249,
+    "mrp": 449,
+    "gstRate": 18,
+    "description": "A compact organizer with separated compartments for arranging personal items. Use it according to the medication label and pharmacist guidance; keep it out of reach of children.",
+    "durability": [
+      "Inspect lid closure and material",
+      "Not child-resistant unless certified"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "resistance-loop-bands",
+    "name": "Resistance Loop Bands",
+    "category": "Health",
+    "price": 399,
+    "mrp": 699,
+    "gstRate": 18,
+    "description": "A compact set of flexible resistance accessories for general movement routines. Check resistance levels and exercise guidance, inspect before use and avoid overstretching or using damaged bands.",
+    "durability": [
+      "Inspect elasticity and surface cracks",
+      "Verify material and maximum extension"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "kitchen-digital-scale",
+    "name": "Kitchen Digital Scale",
+    "category": "Lifestyle",
+    "price": 599,
+    "mrp": 999,
+    "gstRate": 18,
+    "description": "Measure ingredients with a compact digital kitchen scale. Its flat platform is convenient for everyday cooking and portion preparation, with readings dependent on the specified model accuracy.",
+    "durability": [
+      "Verify calibration and maximum load",
+      "Clean without immersing electronics"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "pet-hair-roller",
+    "name": "Pet Hair Roller",
+    "category": "Lifestyle",
+    "price": 299,
+    "mrp": 499,
+    "gstRate": 18,
+    "description": "Collect loose pet hair from compatible upholstery and clothing using a portable roller. Its compact format makes it convenient to keep close for quick everyday cleaning tasks.",
+    "durability": [
+      "Check roller mechanism and fabric compatibility",
+      "Follow cleaning directions"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "cable-organizer-kit",
+    "name": "Cable Organizer Kit",
+    "category": "Tech",
+    "price": 199,
+    "mrp": 399,
+    "gstRate": 18,
+    "description": "Keep desk and charging cables grouped together with a handy set of organizers. The small pieces help create a tidier workspace and reduce loose cables around surfaces.",
+    "durability": [
+      "Verify adhesive and cable diameter",
+      "Keep small parts away from children"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "foldable-phone-stand",
+    "name": "Foldable Phone Stand",
+    "category": "Tech",
+    "price": 299,
+    "mrp": 599,
+    "gstRate": 18,
+    "description": "Prop a compatible phone on your desk for video calls, reading or viewing recipes. The folding design takes little storage space and allows convenient positioning on a flat surface.",
+    "durability": [
+      "Inspect hinge and base grip",
+      "Verify maximum device size"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "bluetooth-tracker-case",
+    "name": "Bluetooth Tracker Case",
+    "category": "Tech",
+    "price": 249,
+    "mrp": 449,
+    "gstRate": 18,
+    "description": "Protect a compatible personal tracker with a compact carry case. Attach it to belongings you own, and check the dimensions and closure against the specific device model.",
+    "durability": [
+      "Verify device fit and clasp",
+      "Tracker not included unless specified"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "travel-jewelry-case",
+    "name": "Travel Jewelry Case",
+    "category": "Accessories",
+    "price": 449,
+    "mrp": 799,
+    "gstRate": 18,
+    "description": "Keep small jewellery pieces separated during a trip or everyday storage. The compact case has a practical closure and compartments for rings, earrings and other compatible pieces.",
+    "durability": [
+      "Check zipper or clasp and lining",
+      "Verify dimensions and exterior material"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "minimal-crossbody-bag",
+    "name": "Minimal Crossbody Bag",
+    "category": "Accessories",
+    "price": 899,
+    "mrp": 1499,
+    "gstRate": 18,
+    "description": "Carry daily essentials in a simple crossbody bag with a compact silhouette. The versatile design is suitable for casual outings and includes storage for small personal items.",
+    "durability": [
+      "Inspect strap stitching and closure",
+      "Confirm material and dimensions"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "classic-sunglasses",
+    "name": "Classic Sunglasses",
+    "category": "Accessories",
+    "price": 499,
+    "mrp": 899,
+    "gstRate": 18,
+    "description": "Complete an everyday outfit with a classic sunglasses frame. The lightweight shape is designed for casual wear; only use for sun protection after verifying certified lens performance.",
+    "durability": [
+      "Check hinges, lens clarity and fit",
+      "UV protection must be independently verified"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "travel-packing-cubes",
+    "name": "Travel Packing Cubes",
+    "category": "Accessories",
+    "price": 699,
+    "mrp": 1099,
+    "gstRate": 18,
+    "description": "Group clothing and travel accessories in coordinated packing cubes. The lightweight compartments help organize luggage and make frequently used items easier to locate while on the move.",
+    "durability": [
+      "Check stitching and zip movement",
+      "Verify cube sizes and fabric"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "reusable-tote-bag",
+    "name": "Reusable Tote Bag",
+    "category": "Accessories",
+    "price": 299,
+    "mrp": 599,
+    "gstRate": 18,
+    "description": "A practical carry bag for shopping, errands and everyday essentials. Its versatile shape folds for storage and can be cleaned according to the supplied material care instructions.",
+    "durability": [
+      "Verify handles and maximum load",
+      "Check fabric care label"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  },
+  {
+    "slug": "desktop-mini-vacuum",
+    "name": "Desktop Mini Vacuum",
+    "category": "Lifestyle",
+    "price": 399,
+    "mrp": 799,
+    "gstRate": 18,
+    "description": "Clear small dry crumbs and dust from compatible desktops with a tiny handheld vacuum. Its compact format is designed for quick cleanups of small, accessible surfaces.",
+    "durability": [
+      "Inspect collection chamber and power type",
+      "Do not use with liquids or hot debris"
+    ],
+    "material": "Supplier specification not yet verified",
+    "warranty": "Supplier warranty not yet verified",
+    "lifespan": "Depends on use and verified specifications",
+    "featured": false,
+    "active": true,
+    "startingStock": 25
+  }
+]

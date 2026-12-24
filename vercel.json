@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --include=dev",
-  "buildCommand": "npm run build && mv client/dist/index.html client/dist/app.html",
+  "buildCommand": "npm run catalog:check && npm run build && mv client/dist/index.html client/dist/app.html && npm run catalog:sync -- --deploy",
   "outputDirectory": "client/dist",
   "rewrites": [
     {
@@ -32,7 +32,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self';script-src 'self' https://accounts.google.com/gsi/client https://checkout.razorpay.com https://www.googletagmanager.com;style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline';img-src 'self' data: https://res.cloudinary.com https://*.razorpay.com https://www.googletagmanager.com https://*.google-analytics.com;connect-src https://accounts.google.com 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com;frame-src https://accounts.google.com https://*.razorpay.com;object-src 'none';base-uri 'self';form-action 'self';frame-ancestors 'none';font-src 'self' https: data:;script-src-attr 'none';upgrade-insecure-requests"
+          "value": "default-src 'self';script-src 'self' https://accounts.google.com/gsi/client https://www.googletagmanager.com;style-src 'self' https://accounts.google.com/gsi/style 'unsafe-inline';img-src 'self' data: https://res.cloudinary.com https://www.googletagmanager.com https://*.google-analytics.com;connect-src https://accounts.google.com 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com;frame-src https://accounts.google.com;object-src 'none';base-uri 'self';form-action 'self';frame-ancestors 'none';font-src 'self' https: data:;script-src-attr 'none';upgrade-insecure-requests"
         },
         {
           "key": "Cross-Origin-Opener-Policy",
@@ -86,6 +86,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(email|products)/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "cross-origin"
         }
       ]
     }

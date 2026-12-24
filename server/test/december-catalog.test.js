@@ -4,6 +4,7 @@ import test from "node:test";
 import groups from "../data/december-2026/products.json" with { type: "json" };
 import {
   decemberCatalog,
+  hasCosts,
   pairedPhotos,
   retailPaise,
 } from "../src/december-catalog.js";
@@ -25,15 +26,22 @@ test("only complete studio and scene pairs replace the supplier gallery", () => 
 });
 
 test("catalogue markup rounds up to 99 including exact boundaries and paise", () => {
-  assert.equal(retailPaise(13400), 219900);
-  assert.equal(retailPaise(44800), 249900);
-  assert.equal(retailPaise(9900), 209900);
-  assert.equal(retailPaise(9901), 219900);
-  assert.equal(retailPaise(147), 209900);
-  assert.throws(() => retailPaise(undefined));
+  assert.equal(retailPaise(13400, 50000), 69900);
+  assert.equal(retailPaise(9900, 50000), 59900);
+  assert.equal(retailPaise(9901, 50000), 69900);
+  assert.equal(retailPaise(147, 50000), 59900);
+  assert.throws(() => retailPaise(undefined, 50000));
+  assert.throws(() => retailPaise(100));
 });
 
-test("December galleries show an AI pair or the supplier photo alone, without text cards", () => {
+test("supplier costs never enter Git", () => {
+  for (const g of groups) {
+    assert.deepEqual(Object.keys(g), ["name", "items"]);
+    for (const i of g.items) assert.deepEqual(Object.keys(i), ["sku", "name"]);
+  }
+});
+
+test("December galleries show an AI pair or the supplier photo alone, without text cards", { skip: !hasCosts }, () => {
   const { products, categories } = decemberCatalog(18);
   const items = groups.flatMap((group) => group.items);
   const assets = new Set(
@@ -49,9 +57,8 @@ test("December galleries show an AI pair or the supplier photo alone, without te
   assert.equal(products.filter((p) => p.featured).length, 8);
   const gallery = new Set();
   for (const [i, p] of products.entries()) {
-    const { sku, paise } = items[i];
+    const { sku } = items[i];
     assert(p.slug.endsWith("-" + sku));
-    assert(p.price - paise >= 200000 && p.price - paise < 210000);
     assert.equal(p.price % 10000, 9900);
     assert.equal(p.mrp, p.price);
     assert.equal(p.stock, 0);
