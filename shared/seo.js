@@ -29,6 +29,11 @@ export const PAGES = {
     description:
       "Compare the current discounts on in-stock products across all six Bowlistry collections, from beauty tools to tech gadgets.",
   },
+  viral: {
+    title: "Viral Products & Scroll-Stopping Finds | Bowlistry",
+    description:
+      "See the scroll-stopping finds picked by Bowlistry, from mini projectors to clever home gadgets, with delivery across India.",
+  },
   journal: {
     title: "Bowlistry Journal: Ideas for Home, Travel & Play",
     description:

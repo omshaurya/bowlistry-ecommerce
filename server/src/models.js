@@ -104,6 +104,7 @@ const product = new Schema(
     active: { type: Boolean, default: true },
     gstRate: Number,
     featured: Boolean,
+    viral: Boolean,
   },
   opts,
 );

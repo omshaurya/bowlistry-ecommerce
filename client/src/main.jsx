@@ -1,5 +1,6 @@
 import { pay } from "./payment";
 import { OrderPlaced } from "./OrderPlaced";
+import { Nav, SearchBox } from "./Nav";
 import Postal from "./Postal";
 import { requestAdd, BagSession } from "./BagSession";
 import { Google } from "./Google";
@@ -13,7 +14,6 @@ import {
   Routes,
   Route,
   Link,
-  NavLink,
   useNavigate,
   useLocation,
   useParams,
@@ -110,13 +110,11 @@ function Header() {
   const categories = React.useContext(Catalog);
   const location = useLocation();
   useEffect(() => {
-    setMenu(false);
+    setMenu("");
   }, [location]);
   const { cart, dark, toggleDark, setDrawer } = useShop();
   const user = authStore((s) => s.user);
-  const [q, setQ] = useState(""),
-    [menu, setMenu] = useState(false);
-  const navigate = useNavigate();
+  const [menu, setMenu] = useState("");
   return (
     <>
       <div className="topline">
@@ -127,43 +125,8 @@ function Header() {
           <img src="/brand-logo.webp" width="37" height="37" alt="" />
           Bowlistry<span>.</span>
         </Link>
-        <button
-          className="browse"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          Collections ⌄
-        </button>
-        <nav aria-label="Main navigation" className={menu ? "nav open" : "nav"}>
-          <Link to="/shop">Shop all</Link>
-          <Link to="/offers">Offers</Link>
-          <Link to="/journal">Journal</Link>
-          {categories.map((c) => (
-            <NavLink
-              key={c._id}
-              onClick={() => setMenu(false)}
-              to={"/category/" + encodeURIComponent(c.slug)}
-            >
-              {c.name}
-            </NavLink>
-          ))}
-        </nav>
-        <form
-          className="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            navigate("/search?q=" + encodeURIComponent(q));
-            setMenu(false);
-          }}
-        >
-          <Search size={18} />
-          <input
-            aria-label="Search products"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Find your next favourite"
-          />
-        </form>
+        <Nav categories={categories} menu={menu} setMenu={setMenu} />
+        <SearchBox onOpen={() => setMenu("")} />
         <div className="actions">
           <CursorToggle />
           <Music />
@@ -190,11 +153,13 @@ function Header() {
           </button>
           <button
             className="mobile-menu"
-            aria-label="Toggle navigation"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
+            aria-label="Menu"
+            data-menu="all"
+            aria-controls="site-menu"
+            aria-expanded={menu === "all"}
+            onClick={() => setMenu(menu === "all" ? "" : "all")}
           >
-            <Menu />
+            {menu === "all" ? <X /> : <Menu />}
           </button>
         </div>
       </header>
@@ -504,7 +469,13 @@ function Shop({ onlyWish = false }) {
             {onlyWish
               ? "Your wishlist"
               : filter.category ||
-                (filter.q ? "Results for “" + filter.q + "”" : "All finds")}
+                (filter.q
+                  ? "Results for “" + filter.q + "”"
+                  : filter.sort === "latest"
+                    ? "New arrivals"
+                    : { 50000: "Under ₹500", 100000: "Under ₹1,000" }[
+                        filter.max
+                      ] || "All finds")}
           </h1>
         </div>
       </div>
@@ -2090,13 +2061,14 @@ function Footer() {
         <nav aria-label="Shop" className="footer-col">
           <h2>Shop</h2>
           <Link to="/shop">Shop all</Link>
+          <Link to="/viral">Viral products</Link>
           <Link to="/offers">Offers</Link>
           <Link to="/wishlist">Wishlist</Link>
           <Link to="/account">My account</Link>
         </nav>
         {categories.length > 0 && (
-          <nav aria-label="Collections" className="footer-col">
-            <h2>Collections</h2>
+          <nav aria-label="Categories" className="footer-col">
+            <h2>Categories</h2>
             {categories.slice(0, 6).map((c) => (
               <Link key={c.slug} to={"/category/" + c.slug}>
                 {c.name}
@@ -2277,7 +2249,7 @@ function Layout() {
                       path="/forgot-password"
                       element={<AuthPage mode="forgot" />}
                     />
-                    {["journal", "offers"].map((x) => (
+                    {["journal", "offers", "viral"].map((x) => (
                       <Route
                         key={x}
                         path={"/" + x}

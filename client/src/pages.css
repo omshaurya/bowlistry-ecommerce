@@ -1565,83 +1565,357 @@ header:has(> .brand + .textlink) {
   background: #38245b;
 }
 .sent-stage svg {
-  width: min(400px, 100%);
+  overflow: visible;
+  width: min(480px, 100%);
   height: auto;
 }
-.sent-letter {
-  transform: translateY(14px);
-}
-.mail-box.sending .sent-tick,
-.mail-box.sent .sent-mail,
-.sent-trail {
+.mail-box.sending :is(.mail-santa, .sent-tick, .mail-trail),
+.mail-flap-open,
+.mail-box.sent :is(.mail-envelope, .mail-santa, .mail-trail) {
   opacity: 0;
 }
 .sent-tick {
-  transform-origin: 200px 104px;
+  transform-origin: 200px 112px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mail-box.sending .sent-letter {
-    animation: sent-letter 0.8s ease-in-out both;
+  .mail-stars circle {
+    animation: mail-twinkle 1.6s ease-in-out infinite alternate;
   }
-  .mail-box.sending .sent-mail {
-    transform-origin: 200px 120px;
-    animation: sent-hover 0.9s 0.8s ease-in-out infinite;
+  .mail-box.sending .mail-letter {
+    animation: mail-letter 0.75s ease-in-out both;
   }
-  .mail-box.sent .sent-mail {
-    animation: sent-fly 0.75s ease-in both;
+  .mail-box.sending .mail-flap-open {
+    transform-origin: 200px 88px;
+    animation: mail-flap-open 0.9s both;
   }
-  .mail-box.sent .sent-trail {
-    animation: sent-trail 0.75s both;
+  .mail-box.sending .mail-flap {
+    transform-origin: 200px 84px;
+    animation: mail-flap 0.25s 0.9s ease-out both;
+  }
+  .mail-box.sending .mail-seal {
+    transform-origin: 200px 134px;
+    animation: mail-seal 0.4s 1.2s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .mail-box.sending .mail-envelope {
+    transform-origin: 200px 168px;
+    animation: mail-hop 0.8s 1.65s ease-in-out infinite;
+  }
+  .mail-box.sent .mail-santa {
+    animation: mail-santa 1.9s both;
+  }
+  .mail-box.sent .mail-envelope {
+    transform-origin: 200px 126px;
+    animation: mail-pickup 1.9s both;
+  }
+  .mail-box.sent .mail-trail {
+    opacity: 1;
+  }
+  .mail-box.sent .mail-trail path {
+    animation: mail-glitter 0.9s ease-out both;
   }
   .mail-box.sent .sent-tick {
-    animation: fee-zero 0.45s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation: fee-zero 0.5s 1.75s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
   .mail-box.sent .sent-tick path {
     stroke-dasharray: 1;
-    animation: placed-tick 0.3s 0.85s ease-out both;
+    animation: placed-tick 0.35s 2.05s ease-out both;
   }
 }
-@keyframes sent-letter {
+@keyframes mail-twinkle {
+  to {
+    opacity: 0.2;
+  }
+}
+@keyframes mail-letter {
   from {
-    transform: translateY(-62px);
+    transform: translateY(-78px);
     opacity: 0;
   }
   35% {
-    transform: translateY(-46px);
+    transform: translateY(-62px);
     opacity: 1;
   }
 }
-@keyframes sent-hover {
-  50% {
-    transform: translateY(-7px) rotate(-2deg);
-  }
-}
-@keyframes sent-fly {
-  0% {
+@keyframes mail-flap-open {
+  0%,
+  75% {
     opacity: 1;
     transform: none;
   }
-  25% {
-    transform: translateX(-26px) rotate(-3deg);
+  100% {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+@keyframes mail-flap {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes mail-seal {
+  from {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes mail-hop {
+  50% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+/* Santa and the envelope share their path from 45% on, so he seems to carry it. */
+@keyframes mail-santa {
+  0% {
+    opacity: 1;
+    transform: translate(-420px, -70px) rotate(10deg);
+    animation-timing-function: ease-out;
+  }
+  38%,
+  45% {
+    opacity: 1;
+    transform: translate(0, 0);
+    animation-timing-function: ease-in;
   }
   99% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(330px, -40px) rotate(-8deg);
+    transform: translate(560px, -200px) rotate(-14deg);
   }
 }
-@keyframes sent-trail {
-  30% {
-    opacity: 0;
+@keyframes mail-pickup {
+  0%,
+  32% {
+    opacity: 1;
+    transform: none;
   }
-  50%,
-  100% {
+  45% {
+    opacity: 1;
+    transform: translate(-38px, 24px) scale(0.3);
+    animation-timing-function: ease-in;
+  }
+  99% {
     opacity: 1;
   }
+  100% {
+    opacity: 0;
+    transform: translate(522px, -176px) rotate(-14deg) scale(0.3);
+  }
 }
-
+@keyframes mail-glitter {
+  0% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 34px)) rotate(120deg) scale(0.3);
+  }
+}
 .policy form[hidden] {
   display: none;
+}
+
+/* ---------- Header navigation ---------- */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.site-nav > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.site-nav > :is(:hover, [aria-expanded="true"]) {
+  background: var(--soft);
+}
+.site-nav svg {
+  transition: transform 0.2s;
+}
+.site-nav [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.site-nav a svg {
+  color: #ef6a2b;
+}
+.site-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 26px;
+  max-height: min(70dvh, 620px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 24px clamp(16px, 4vw, 64px) 30px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 24px 40px #1a0d2b33;
+}
+.site-menu[hidden] {
+  display: none;
+}
+.site-menu h2 {
+  font-size: 1.25rem;
+}
+.site-menu section > h2 {
+  margin-bottom: 12px;
+}
+.menu-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 12px;
+}
+.menu-title input {
+  flex: 0 1 240px;
+  margin: 0;
+}
+.menu-title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  font-weight: 600;
+}
+.menu-collections,
+.menu-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 8px;
+}
+.menu-collections a,
+.menu-categories a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+:is(.menu-collections, .menu-categories) a:hover {
+  background: var(--soft);
+}
+.menu-collections svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+.menu-collections small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.menu-categories img {
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--soft);
+}
+header .search {
+  position: relative;
+}
+header .search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+header .search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  min-width: 320px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 18px 40px #1a0d2b40;
+}
+.search-results a {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.search-results a:is(:hover, [aria-selected="true"]) {
+  background: var(--soft);
+}
+.search-results img {
+  border-radius: 8px;
+  object-fit: cover;
+}
+.search-results strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-results small {
+  color: var(--muted);
+}
+.search-results button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+}
+.search-results button:hover {
+  background: var(--soft);
+}
+@media (max-width: 1120px) {
+  .site-nav {
+    display: none;
+  }
+  .actions .mobile-menu {
+    display: flex;
+  }
+}
+@media (max-width: 650px) {
+  header .search {
+    position: static;
+  }
+  header .search input::placeholder {
+    color: var(--muted);
+  }
+  .search-results {
+    left: 10px;
+    right: 10px;
+    min-width: 0;
+  }
+  .menu-collections {
+    grid-template-columns: 1fr 1fr;
+  }
+  .menu-categories {
+    grid-template-columns: 1fr 1fr;
+  }
+  .menu-collections small {
+    display: none;
+  }
 }

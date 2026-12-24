@@ -5,6 +5,53 @@ import { requireUser, verified } from "./security.js";
 import { parse, id, str } from "./validate.js";
 import { assert, wrap, shopView } from "./core.js";
 export const catalog = express.Router();
+// Every typed word must start a word of the name or category, so "proj" finds "Projector".
+const startsWith = (q, fields) =>
+  q
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((word) => {
+      const re = new RegExp(
+        "(^|[^\\p{L}\\p{N}])" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "iu",
+      );
+      return { $or: fields.map((f) => ({ [f]: re })) };
+    });
+// Suggestions while typing in the header.
+catalog.get(
+  "/suggest",
+  wrap(async (req, res) => {
+    const q = parse(z.string().trim().min(2).max(80), req.query.q);
+    const items = await Product.find({
+      ...(await published()),
+      $and: startsWith(q, ["name", "category"]),
+    })
+      .select("name slug category price images")
+      .sort({ position: 1, _id: 1 })
+      .limit(6)
+      .lean();
+    res.json({
+      items: items.map(({ name, slug, category, price, images }) => ({
+        name,
+        slug,
+        category,
+        price,
+        image: images[0],
+      })),
+    });
+  }),
+);
+// The owner's picks ("viral": true in catalog/products.json).
+catalog.get(
+  "/viral",
+  wrap(async (req, res) => {
+    const items = await Product.find({ ...(await published()), viral: true })
+      .sort({ position: 1, _id: 1 })
+      .limit(48);
+    res.json({ items: items.map(shopView) });
+  }),
+);
 // Fetch one page of eligible offers instead of downloading the whole catalogue.
 catalog.get(
   "/offers",
@@ -96,6 +143,11 @@ catalog.get(
       "price-asc": { price: 1 },
       "price-desc": { price: -1 },
     };
+    // Full-text search knows whole words only. Fall back to beginnings of words.
+    if (d.q && !(await Product.exists(f))) {
+      delete f.$text;
+      f.$and = startsWith(d.q, ["name", "category", "description"]);
+    }
     const [items, count] = await Promise.all([
       Product.find(f)
         .select("-rating -reviewCount")

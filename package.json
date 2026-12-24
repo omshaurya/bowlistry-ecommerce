@@ -11,6 +11,7 @@
     "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
+    "catalog:december": "node scripts/add-december.mjs",
     "catalog:check": "node server/src/catalog-sync.js --check",
     "catalog:sync": "node --env-file-if-exists=.env server/src/catalog-sync.js",
     "catalog:clean": "node --env-file-if-exists=.env server/src/catalog-sync.js --clean",

@@ -25,6 +25,7 @@ const entry = z
     lifespan: z.string().default(""),
     active: z.boolean().default(true),
     featured: z.boolean().default(false),
+    viral: z.boolean().default(false),
     images: z.array(z.string()).optional(),
   })
   .strict();

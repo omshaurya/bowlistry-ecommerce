@@ -5,9 +5,10 @@ import gsap from "gsap";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useShop } from "./store";
-// Santa sleigh cursor or the normal pointer. Only shown where there is a mouse.
+// Santa sleigh cursor (the default) or the normal pointer. Only shown where there is a mouse.
+// The setting was called "cursor" before; the new name starts every visitor with Santa once.
 export function CursorToggle() {
-  const [santa, set] = useState(localStorage.cursor !== "normal");
+  const [santa, set] = useState(localStorage.pointer !== "normal");
   return (
     <button
       className="cursor-toggle"
@@ -15,7 +16,7 @@ export function CursorToggle() {
       aria-pressed={santa}
       title={santa ? "Switch to the normal cursor" : "Switch to the Santa cursor"}
       onClick={() => {
-        localStorage.cursor = santa ? "normal" : "santa";
+        localStorage.pointer = santa ? "normal" : "santa";
         set(!santa);
         window.dispatchEvent(new Event("cursor"));
       }}
@@ -39,6 +40,46 @@ export function FestiveToggle() {
     >
       <Snowflake />
     </button>
+  );
+}
+export function SantaSleigh(props) {
+  return (
+      <svg
+        viewBox="0 0 72 48"
+        {...props}
+        fill="#bb6631"
+        stroke="#572c28"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      >
+        <path
+          d="M4 41h24q6 0 7-5M10 36v5m15-5v5M29 29Q39 34 51 22"
+          fill="none"
+          stroke="#b98323"
+          strokeWidth="2"
+        />
+        <circle cx="8" cy="24" r="7" fill="#297861" />
+        <path
+          fill="#d82c3c"
+          d="M10 30q0-17 13-10l7 10M2 26q14 6 30-1l-4 12H9z"
+        />
+        <circle cx="19" cy="15" r="8" fill="#ffcb95" />
+        <path d="M10 14q0 16 12 11l6-8-7 1-5-2z" fill="white" />
+        <circle cx="22" cy="14" r="1" />
+        <path d="M5 11Q13-6 26 10l-15 2z" fill="#dc2034" />
+        <path d="M11 12l15-2" stroke="white" strokeWidth="4" />
+        <circle cx="5" cy="11" r="3" fill="white" />
+        <path
+          d="M42 26l-7 9m10-8-2 10m10-12 7 7m-9-7 3 10M40 23l-5-4M56 12l-5-8m3 5-6-1m12 5 3-10m-2 6 6-3"
+          fill="none"
+          strokeWidth="2.6"
+        />
+        <ellipse cx="47" cy="24" rx="10" ry="6" />
+        <path d="M49 23l5-11 6 3-5 12" />
+        <ellipse cx="60" cy="15" rx="8" ry="6" />
+        <circle cx="61" cy="13" r="1" />
+        <circle className="nose" cx="68" cy="16" r="3" fill="#f22" />
+      </svg>
   );
 }
 function Sleigh() {
@@ -131,42 +172,7 @@ function Sleigh() {
     <div aria-hidden="true" className="winter">
       <div hidden className="sleigh" ref={ref}>
         <div>
-          <svg
-            viewBox="0 0 72 48"
-            width="64"
-            fill="#bb6631"
-            stroke="#572c28"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          >
-            <path
-              d="M4 41h24q6 0 7-5M10 36v5m15-5v5M29 29Q39 34 51 22"
-              fill="none"
-              stroke="#b98323"
-              strokeWidth="2"
-            />
-            <circle cx="8" cy="24" r="7" fill="#297861" />
-            <path
-              fill="#d82c3c"
-              d="M10 30q0-17 13-10l7 10M2 26q14 6 30-1l-4 12H9z"
-            />
-            <circle cx="19" cy="15" r="8" fill="#ffcb95" />
-            <path d="M10 14q0 16 12 11l6-8-7 1-5-2z" fill="white" />
-            <circle cx="22" cy="14" r="1" />
-            <path d="M5 11Q13-6 26 10l-15 2z" fill="#dc2034" />
-            <path d="M11 12l15-2" stroke="white" strokeWidth="4" />
-            <circle cx="5" cy="11" r="3" fill="white" />
-            <path
-              d="M42 26l-7 9m10-8-2 10m10-12 7 7m-9-7 3 10M40 23l-5-4M56 12l-5-8m3 5-6-1m12 5 3-10m-2 6 6-3"
-              fill="none"
-              strokeWidth="2.6"
-            />
-            <ellipse cx="47" cy="24" rx="10" ry="6" />
-            <path d="M49 23l5-11 6 3-5 12" />
-            <ellipse cx="60" cy="15" rx="8" ry="6" />
-            <circle cx="61" cy="13" r="1" />
-            <circle className="nose" cx="68" cy="16" r="3" fill="#f22" />
-          </svg>
+          <SantaSleigh width="64" />
         </div>
       </div>
     </div>
@@ -337,12 +343,12 @@ export function Effects() {
     // The snowflake controls the snow and the cursor button controls the sleigh, separately.
     function sync() {
       setSnow(localStorage.festive !== "off" && !reduced);
-      set(localStorage.cursor !== "normal" && !reduced && mq.matches);
+      set(localStorage.pointer !== "normal" && !reduced && mq.matches);
     }
     function cursorChanged() {
       sync();
       say(
-        localStorage.cursor === "normal"
+        localStorage.pointer === "normal"
           ? "Normal cursor on"
           : "Santa cursor on",
       );

@@ -90,6 +90,7 @@ export const productSchema = z
     stock: z.number().int().min(0).max(100000),
     active: z.boolean().default(true),
     featured: z.boolean().default(false),
+    viral: z.boolean().default(false),
   })
   .strict()
   .refine((x) => x.mrp >= x.price, "MRP cannot be less than price");

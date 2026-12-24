@@ -21,7 +21,7 @@ export function Trail() {
   const [root, leaf] = pathname.split("/").filter(Boolean);
   const last = pathname.split("/").filter(Boolean).at(-1) || "";
   const known =
-    "shop product category search cart checkout wishlist order account admin login register forgot reset verify forgot-password journal offers about contact faq shipping returns privacy terms"
+    "shop product category search cart checkout wishlist order account admin login register forgot reset verify forgot-password journal offers viral about contact faq shipping returns privacy terms"
       .split(" ")
       .includes(root);
   let text = last;

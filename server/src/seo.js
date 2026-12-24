@@ -103,17 +103,19 @@ async function resolve(pathname, origin, meta) {
   const categories = await Category.find({ active: true }).sort({ position: 1 }).select("name slug").lean();
   const collections =
     "<h2>Collections</h2><ul>" + categories.map((c) => "<li>" + link("/category/" + c.slug, c.name) + "</li>").join("") + "</ul>";
-  if (!root || root === "shop") {
-    const list = await Product.find(root ? filter : { ...filter, featured: true })
+  if (!root || root === "shop" || root === "viral") {
+    const list = await Product.find(
+      root === "shop" ? filter : { ...filter, [root ? "viral" : "featured"]: true },
+    )
       .sort({ position: 1 })
-      .limit(root ? 200 : 12)
+      .limit(root === "shop" ? 200 : 48)
       .select(SUMMARY_FIELDS)
       .lean();
     return {
       meta,
       body: wrapSummary(
-        "<h1>" + esc(root ? "Shop all products" : SITE + " – " + TAGLINE) + "</h1><p>" + esc(meta.description) + "</p>" +
-          collections + "<h2>" + (root ? "All products" : "Featured finds") + "</h2>" + productList(list),
+        "<h1>" + esc(root ? { shop: "Shop all products", viral: "Viral products" }[root] : SITE + " – " + TAGLINE) + "</h1><p>" + esc(meta.description) + "</p>" +
+          collections + "<h2>" + (root ? { shop: "All products", viral: "Our picks" }[root] : "Featured finds") + "</h2>" + productList(list),
       ),
     };
   }

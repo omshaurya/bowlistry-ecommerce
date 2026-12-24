@@ -46,6 +46,28 @@ function Offers({ Card }) {
     </>
   );
 }
+function Viral({ Card }) {
+  const { data, error, loading } = useLoad(() => api("/products/viral"), []);
+  return (
+    <>
+      <p>
+        The finds that make a thumb stop mid-scroll. Picked by us, best shared
+        in the family group.
+      </p>
+      {loading ? (
+        <p role="status">Rounding them up…</p>
+      ) : error ? (
+        <Feedback error={error} />
+      ) : (
+        <div className="products">
+          {data.items.map((p) => (
+            <Card key={p._id} p={p} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 const stories = [
   [
     "A weekend in one bag",
@@ -74,6 +96,7 @@ export default function Explore({ Card, categories = [] }) {
   const title = {
     "/journal": "Bowlistry journal",
     "/offers": "Offers",
+    "/viral": "Viral products",
   }[path];
   return (
     <main className="section">
@@ -96,6 +119,8 @@ export default function Explore({ Card, categories = [] }) {
         </div>
       ) : path === "/offers" ? (
         <Offers Card={Card} />
+      ) : path === "/viral" ? (
+        <Viral Card={Card} />
       ) : (
         <div className="stories">
           {stories.map(([title, slug, body, c, fallback]) => {

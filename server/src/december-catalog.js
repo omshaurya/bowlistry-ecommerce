@@ -8,13 +8,13 @@ const PRIVATE = new URL(
   import.meta.url,
 );
 export const hasCosts = existsSync(PRIVATE);
-function privatePrices() {
+function privatePrices(markup) {
   if (!hasCosts)
     throw Error("Supplier costs are missing: .local/december-2026-supplier.json");
   const { markupPaise, groups } = JSON.parse(readFileSync(PRIVATE, "utf8"));
   return new Map(
     groups.flatMap((g) =>
-      g.items.map((i) => [i.sku, retailPaise(i.paise, markupPaise)]),
+      g.items.map((i) => [i.sku, retailPaise(i.paise, markup ?? markupPaise)]),
     ),
   );
 }
@@ -101,10 +101,11 @@ const slugify = (s) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-export function decemberCatalog(gstRate) {
+// markup: optional, in paise. The private file has the default.
+export function decemberCatalog(gstRate, markup) {
   const categories = [],
     products = [],
-    prices = privatePrices();
+    prices = privatePrices(markup);
   const featured = [...featuredDescriptions.keys()];
   for (const group of groups) {
     const category = group.name;

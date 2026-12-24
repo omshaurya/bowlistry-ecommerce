@@ -273,6 +273,7 @@ app.get(
         "/",
         "/shop",
         "/offers",
+        "/viral",
         "/journal",
         "/about",
         "/contact",
@@ -372,6 +373,7 @@ app.get(
           [
             ["shop", "Shop all products"],
             ["offers", "Offers"],
+            ["viral", "Viral products"],
             ["about", "About Bowlistry"],
             ["faq", "FAQ"],
             ["shipping", "Shipping and delivery"],

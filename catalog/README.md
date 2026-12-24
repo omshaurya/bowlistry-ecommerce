@@ -39,6 +39,7 @@ wrong, the deploy stops with a message and the live site stays as it was.
 | `durability` | No | A list of up to 6 short points. |
 | `material`, `warranty`, `lifespan` | No | Short text. |
 | `featured` | No | `true` marks it as featured. |
+| `viral` | No | `true` shows it on the Viral products page. |
 | `active` | No | `false` hides it from the shop. |
 | `images` | No | Photo paths, only if you want a different order or folder. |
 
@@ -51,6 +52,9 @@ Delete its entry and commit. It is hidden from the shop, and past orders keep th
 
 ## Commands
 
+- `npm run catalog:december -- --markup 150 --stock 10` adds the 4,277 December products at your
+  cost plus ₹150, rounded up to end in 99, with 10 units each. Add `--dry-run` to only see the
+  prices. Run it again to change the prices. Stock is only used the first time a product goes live.
 - `npm run catalog:check` checks the files. It does not touch the database.
 - `npm run catalog:sync` updates the database in `MONGO_URI` straight away.
 - `npm run catalog:clean` permanently deletes old admin photo uploads and products that are
